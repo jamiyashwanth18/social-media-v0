@@ -541,6 +541,49 @@
         }
       }
     },
+    "/hashtags/{tag}/posts": {
+      "get": {
+        "tags": [
+          "hashtags"
+        ],
+        "summary": "Get Hashtag Posts",
+        "description": "Public posts containing `tag` (case-insensitive), newest first. No auth required.",
+        "operationId": "get_hashtag_posts_hashtags__tag__posts_get",
+        "parameters": [
+          {
+            "name": "tag",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tag"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HashtagPostsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -602,6 +645,23 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HashtagPostsOut": {
+        "properties": {
+          "posts": {
+            "items": {
+              "$ref": "#/components/schemas/PostOut"
+            },
+            "type": "array",
+            "title": "Posts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "posts"
+        ],
+        "title": "HashtagPostsOut",
+        "description": "GET /hashtags/{tag}/posts body (AC-024): public posts with this hashtag, newest first."
       },
       "LoginRequest": {
         "properties": {

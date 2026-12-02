@@ -8,6 +8,7 @@ import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 import { api } from "@/api/client";
 import { deletePost, editPost } from "@/lib/api";
+import { PostText } from "@/lib/postText";
 
 const { Button, Textarea, Label, Badge, Table, THead, TBody, TR, TH, TD, Avatar, Empty } = UI;
 
@@ -116,50 +117,7 @@ const RichText = ({ text }) => {
     <>
       {blocks.map((block, bi) => (
         <p key={bi} className={bi === 0 ? "" : "mt-3"}>
-          {block.split(TOKEN).map((part, i) => {
-            if (!part) return null;
-            if (/^https?:\/\//.test(part)) {
-              return (
-                <a
-                  key={i}
-                  href={part}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="ob-link ob-f align-baseline"
-                  style={{ color: brand.primaryColor }}
-                >
-                  {part.replace(/^https?:\/\//, "")}
-                </a>
-              );
-            }
-            if (part[0] === "@") {
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => navigate("profile")}
-                  className="ob-link ob-f align-baseline"
-                  style={{ color: brand.primaryColor }}
-                >
-                  {part}
-                </button>
-              );
-            }
-            if (part[0] === "#") {
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => navigate("hashtag")}
-                  className="ob-link ob-f align-baseline"
-                  style={{ color: brand.primaryColor }}
-                >
-                  {part}
-                </button>
-              );
-            }
-            return <React.Fragment key={i}>{part}</React.Fragment>;
-          })}
+          <PostText text={block} />
         </p>
       ))}
     </>

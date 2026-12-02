@@ -105,3 +105,9 @@ class PostOut(ApiModel):
     repost_count: int
     created_at: datetime
     edited: bool = False
+
+
+class HashtagPostsOut(ApiModel):
+    """GET /hashtags/{tag}/posts body (AC-024): public posts with this hashtag, newest first."""
+
+    posts: list[PostOut]

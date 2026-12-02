@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.auth import current_user
+from app.content_rendering import render_content
 from app.database import get_db
 from app.errors import POST_CONTENT_EMPTY, POST_CONTENT_TOO_LONG, POST_NOT_FOUND, POST_NOT_OWNED
 from app.models import Post, PostHashtag, User
@@ -86,7 +87,7 @@ def create_post(
         id=post.id,
         author_id=post.author_id,
         author_username=user.username or "",
-        content=post.content,
+        content=render_content(post.content, session),
         reply_count=post.reply_count,
         like_count=post.like_count,
         repost_count=post.repost_count,
@@ -111,7 +112,7 @@ def get_post(
         id=post.id,
         author_id=post.author_id,
         author_username=(author.username if author else None) or "",
-        content=post.content,
+        content=render_content(post.content, session),
         reply_count=post.reply_count,
         like_count=post.like_count,
         repost_count=post.repost_count,
@@ -156,7 +157,7 @@ def update_post(
         id=post.id,
         author_id=post.author_id,
         author_username=user.username or "",
-        content=post.content,
+        content=render_content(post.content, session),
         reply_count=post.reply_count,
         like_count=post.like_count,
         repost_count=post.repost_count,

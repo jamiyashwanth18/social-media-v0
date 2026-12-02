@@ -203,6 +203,26 @@ export interface paths {
         patch: operations["update_post_posts__post_id__patch"];
         trace?: never;
     };
+    "/hashtags/{tag}/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Hashtag Posts
+         * @description Public posts containing `tag` (case-insensitive), newest first. No auth required.
+         */
+        get: operations["get_hashtag_posts_hashtags__tag__posts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -240,6 +260,14 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HashtagPostsOut
+         * @description GET /hashtags/{tag}/posts body (AC-024): public posts with this hashtag, newest first.
+         */
+        HashtagPostsOut: {
+            /** Posts */
+            posts: components["schemas"]["PostOut"][];
         };
         /** LoginRequest */
         LoginRequest: {
@@ -805,6 +833,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_hashtag_posts_hashtags__tag__posts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tag: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HashtagPostsOut"];
+                };
             };
             /** @description Validation Error */
             422: {

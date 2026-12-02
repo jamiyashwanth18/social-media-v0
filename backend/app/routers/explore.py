@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.content_rendering import render_content
 from app.database import get_db
 from app.models import Post, User
 from app.schemas import PostOut
@@ -29,7 +30,7 @@ def explore_feed(session: Annotated[Session, Depends(get_db)]) -> list[PostOut]:
             id=post.id,
             author_id=post.author_id,
             author_username=username or "",
-            content=post.content,
+            content=render_content(post.content, session),
             reply_count=post.reply_count,
             like_count=post.like_count,
             repost_count=post.repost_count,

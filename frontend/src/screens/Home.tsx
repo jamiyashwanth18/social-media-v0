@@ -8,6 +8,7 @@ import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 import { clearSessionToken, createPost } from "@/lib/api";
 import { api } from "@/api/client";
+import { PostText } from "@/lib/postText";
 
 const {
   Button,
@@ -921,7 +922,7 @@ export default function Screen() {
                               </span>
                             </div>
                             <p className="max-w-[64ch] text-[14px] leading-[1.6]">
-                              {renderText(p.text)}
+                              <PostText text={p.text} />
                             </p>
                             {(p.is_edited || p.is_mine) && (
                               <div className="mt-2 flex flex-wrap items-center gap-1.5">

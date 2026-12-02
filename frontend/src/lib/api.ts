@@ -57,6 +57,21 @@ export async function deletePost(id: string): Promise<void> {
   }
 }
 
+// GET /hashtags/{tag}/posts (AC-024): public posts containing a hashtag, newest first.
+export async function getHashtagPosts(tag: string): Promise<PostOut[]> {
+  const { data, error } = await api.GET("/hashtags/{tag}/posts", {
+    params: { path: { tag } },
+  });
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not load this hashtag.";
+    throw new Error(message);
+  }
+  return (data as { posts: PostOut[] }).posts;
+}
+
 // Set at build time: the platform bakes the deployed API URL into the frontend build.
 // The fallback is the local backend so a bare `npm run dev` still points somewhere real.
 export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
