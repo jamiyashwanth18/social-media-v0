@@ -5,6 +5,8 @@ generated route returns until it has been implemented. Every model is an ApiMode
 so its JSON uses camelCase names (app/api_model.py).
 """
 
+from datetime import datetime
+
 from pydantic import Field
 
 from app.api_model import ApiModel
@@ -50,3 +52,24 @@ class LogoutResponse(ApiModel):
     """POST /auth/logout body (AC-007): confirms the session token was revoked."""
 
     message: str = "Signed out."
+
+
+class UserProfileOut(ApiModel):
+    """GET /users/{username} body (AC-009): the public profile."""
+
+    username: str
+    display_name: str
+    bio: str | None = None
+
+
+class PostOut(ApiModel):
+    """One row of GET /users/{username}/posts (AC-009): a post with its counts."""
+
+    id: str
+    author_id: str
+    author_username: str
+    content: str
+    reply_count: int
+    like_count: int
+    repost_count: int
+    created_at: datetime

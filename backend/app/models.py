@@ -1,9 +1,9 @@
 """SQLAlchemy models: one class per entity in the approved data model."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, String
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
@@ -17,6 +17,29 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(String(50), nullable=False)
     bio: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
+    posts: Mapped[list["Post"]] = relationship("Post", back_populates="author")
+
+
+class Post(Base):
+    """A user's post (US-004): shown reverse-chronologically on their public profile."""
+
+    __tablename__ = "posts"
+    __table_args__ = (Index("ix_posts_author_id_created_at", "author_id", "created_at"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    author_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id"), nullable=False, index=True
+    )
+    content: Mapped[str] = mapped_column(String(500), nullable=False)
+    reply_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    like_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    repost_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC), index=True
+    )
+
+    author: Mapped["User"] = relationship("User", back_populates="posts")
 
 
 class UserSession(Base):

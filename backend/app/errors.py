@@ -43,3 +43,9 @@ SESSION_EXPIRED = ApiError(
     status.HTTP_401_UNAUTHORIZED,
     "Your session has expired. Sign in again.",
 )
+
+# GET /users/{username}, GET /users/{username}/posts (AC-010): no account has this username.
+USER_NOT_FOUND = ApiError(
+    status.HTTP_404_NOT_FOUND,
+    "This profile does not exist.",
+)
