@@ -82,6 +82,17 @@ class PostCreateIn(ApiModel):
     content: str
 
 
+class PostUpdate(ApiModel):
+    """PATCH /posts/{id} body (AC-018): the post's new text.
+
+    Not constrained by Field(max_length=...): the ~500-character limit and the
+    empty/whitespace-only rule are both domain validation (AC-015, AC-016/AC-018)
+    reported as a 400 PostContentError, not a 422 FastAPI body-validation error.
+    """
+
+    text: str
+
+
 class PostOut(ApiModel):
     """One row of GET /users/{username}/posts (AC-009): a post with its counts."""
 
@@ -93,3 +104,4 @@ class PostOut(ApiModel):
     like_count: int
     repost_count: int
     created_at: datetime
+    edited: bool = False

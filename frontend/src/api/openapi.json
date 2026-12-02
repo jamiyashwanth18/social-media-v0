@@ -284,6 +284,31 @@
         ]
       }
     },
+    "/feed/explore": {
+      "get": {
+        "tags": [
+          "Feed"
+        ],
+        "summary": "Explore Feed",
+        "operationId": "explore_feed_feed_explore_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PostOut"
+                  },
+                  "type": "array",
+                  "title": "Response Explore Feed Feed Explore Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/feed/following": {
       "get": {
         "tags": [
@@ -332,6 +357,56 @@
           "required": true
         },
         "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Post text is over the character limit."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/posts/{post_id}": {
+      "get": {
+        "tags": [
+          "Posts"
+        ],
+        "summary": "Get Post",
+        "operationId": "get_post_posts__post_id__get",
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
@@ -342,15 +417,81 @@
               }
             }
           },
+          "404": {
+            "description": "This post does not exist."
+          },
           "422": {
-            "description": "Post text is over the character limit."
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
-        },
+        }
+      },
+      "patch": {
+        "tags": [
+          "Posts"
+        ],
+        "summary": "Update Post",
+        "operationId": "update_post_posts__post_id__patch",
         "security": [
           {
             "HTTPBearer": []
           }
-        ]
+        ],
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This post does not exist."
+          },
+          "403": {
+            "description": "You can only edit your own posts."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/health": {
@@ -506,6 +647,11 @@
             "type": "string",
             "format": "date-time",
             "title": "Createdat"
+          },
+          "edited": {
+            "type": "boolean",
+            "title": "Edited",
+            "default": false
           }
         },
         "type": "object",
@@ -521,6 +667,21 @@
         ],
         "title": "PostOut",
         "description": "One row of GET /users/{username}/posts (AC-009): a post with its counts."
+      },
+      "PostUpdate": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "PostUpdate",
+        "description": "PATCH /posts/{id} body (AC-018): the post's new text."
       },
       "SignupRequest": {
         "properties": {

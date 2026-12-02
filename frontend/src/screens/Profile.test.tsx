@@ -205,4 +205,108 @@ describe("Profile screen", () => {
     expect(screen.queryByTestId("profile-edit-button")).not.toBeInTheDocument();
     expect(screen.queryByTestId("profile-edit-form")).not.toBeInTheDocument();
   });
+
+  it("[AC-019] shows no post edit control when viewing another user's profile", async () => {
+    vi.spyOn(api, "GET").mockImplementation(((path: string) => {
+      if (path === "/users/{username}") {
+        return Promise.resolve({
+          data: { username: "someone.else", displayName: "Someone Else", bio: "Their bio." },
+          error: undefined,
+          response: { status: 200 } as Response,
+        });
+      }
+      if (path === "/auth/me") {
+        return Promise.resolve({
+          data: { id: "1", email: "teodora@example.com", role: "user", username: "teodora.ilic" },
+          error: undefined,
+          response: { status: 200 } as Response,
+        });
+      }
+      return Promise.resolve({
+        data: [
+          {
+            id: "9",
+            content: "Their thought",
+            createdAt: "2026-12-02T07:18:00",
+            likeCount: 0,
+            replyCount: 0,
+            repostCount: 0,
+          },
+        ],
+        error: undefined,
+        response: { status: 200 } as Response,
+      });
+    }) as never);
+
+    renderScreen("someone.else");
+
+    expect(await screen.findByTestId("profile-post")).toHaveTextContent("Their thought");
+    expect(screen.queryByTestId("profile-post-edit-button")).not.toBeInTheDocument();
+  });
+
+  it("[AC-018] lets the owner edit their own post and shows the updated text and edited marker", async () => {
+    mockOwnerProfile();
+    vi.spyOn(api, "GET").mockImplementation(((path: string) => {
+      if (path === "/users/{username}") {
+        return Promise.resolve({
+          data: { username: "teodora.ilic", displayName: "Teodora Ilić", bio: "Original bio." },
+          error: undefined,
+          response: { status: 200 } as Response,
+        });
+      }
+      if (path === "/auth/me") {
+        return Promise.resolve({
+          data: { id: "1", email: "teodora@example.com", role: "user", username: "teodora.ilic" },
+          error: undefined,
+          response: { status: 200 } as Response,
+        });
+      }
+      return Promise.resolve({
+        data: [
+          {
+            id: "9",
+            content: "Original thought",
+            createdAt: "2026-12-02T07:18:00",
+            likeCount: 0,
+            replyCount: 0,
+            repostCount: 0,
+          },
+        ],
+        error: undefined,
+        response: { status: 200 } as Response,
+      });
+    }) as never);
+    vi.spyOn(api, "PATCH").mockResolvedValue({
+      data: {
+        id: "9",
+        authorId: "1",
+        authorUsername: "teodora.ilic",
+        content: "Edited thought",
+        replyCount: 0,
+        likeCount: 0,
+        repostCount: 0,
+        createdAt: "2026-12-02T07:18:00",
+        edited: true,
+      },
+      error: undefined,
+      response: { status: 200 } as Response,
+    } as never);
+
+    const user = userEvent.setup();
+    renderScreen("teodora.ilic");
+
+    const editButton = await screen.findByTestId("profile-post-edit-button");
+    await user.click(editButton);
+
+    const textarea = screen.getByTestId("profile-post-edit-textarea");
+    await user.clear(textarea);
+    await user.type(textarea, "Edited thought");
+
+    await user.click(screen.getByTestId("profile-post-save-button"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("profile-post-content")).toHaveTextContent("Edited thought");
+    });
+    expect(screen.getByTestId("profile-post-edited")).toHaveTextContent("Edited");
+  });
 });

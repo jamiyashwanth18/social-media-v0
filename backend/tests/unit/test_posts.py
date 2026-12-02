@@ -16,8 +16,8 @@ from sqlalchemy.orm import Session
 from app.auth import hash_password
 from app.database import Base
 from app.models import PostHashtag, User
-from app.routers.posts import create_post
-from app.schemas import POST_CONTENT_MAX_LENGTH, PostCreateIn
+from app.routers.posts import create_post, update_post
+from app.schemas import POST_CONTENT_MAX_LENGTH, PostCreateIn, PostUpdate
 
 
 @pytest.fixture
@@ -83,3 +83,43 @@ def test_ac014_hashtags_in_content_create_post_hashtag_rows(session: Session) ->
     tags = {row.hashtag for row in session.scalars(select(PostHashtag)).all()}
     assert tags == {"Python", "FastAPI"}
     assert all(row.post_id == out.id for row in session.scalars(select(PostHashtag)).all())
+
+
+def test_ac018_author_can_edit_their_own_post(session: Session) -> None:
+    user = _make_user(session)
+    post = create_post(PostCreateIn(content="Original text"), user, session)
+    out = update_post(post.id, PostUpdate(text="Updated text"), user, session)
+    assert out.content == "Updated text"
+    assert out.edited is True
+
+
+def test_ac019_nfr004_non_author_edit_is_forbidden(session: Session) -> None:
+    author = _make_user(session, username="alice")
+    other = _make_user(session, username="bob")
+    post = create_post(PostCreateIn(content="Original text"), author, session)
+    with pytest.raises(HTTPException) as exc:
+        update_post(post.id, PostUpdate(text="Hacked text"), other, session)
+    assert exc.value.status_code == 403
+
+
+def test_ac018_editing_a_missing_post_is_not_found(session: Session) -> None:
+    user = _make_user(session)
+    with pytest.raises(HTTPException) as exc:
+        update_post(str(uuid4()), PostUpdate(text="Updated text"), user, session)
+    assert exc.value.status_code == 404
+
+
+def test_ac018_edit_text_over_the_limit_is_rejected(session: Session) -> None:
+    user = _make_user(session)
+    post = create_post(PostCreateIn(content="Original text"), user, session)
+    with pytest.raises(HTTPException) as exc:
+        update_post(post.id, PostUpdate(text="a" * (POST_CONTENT_MAX_LENGTH + 1)), user, session)
+    assert exc.value.status_code == 422
+
+
+def test_ac018_edit_rejects_whitespace_only_text(session: Session) -> None:
+    user = _make_user(session)
+    post = create_post(PostCreateIn(content="Original text"), user, session)
+    with pytest.raises(HTTPException) as exc:
+        update_post(post.id, PostUpdate(text="   \n\t  "), user, session)
+    assert exc.value.status_code == 422

@@ -2,6 +2,7 @@ import React from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { api } from "@/api/client";
+import { editPost } from "@/lib/api";
 import { Button, Input, Label, Textarea } from "@/lib/ui";
 
 type ProfileData = {
@@ -17,6 +18,7 @@ type PostData = {
   likeCount: number;
   replyCount: number;
   repostCount: number;
+  edited?: boolean;
 };
 
 const BIO_TOO_LONG_MESSAGE = "Bio must be 160 characters or fewer";
@@ -36,6 +38,10 @@ export default function Screen() {
   const [bio, setBio] = React.useState("");
   const [bioError, setBioError] = React.useState("");
   const [saving, setSaving] = React.useState(false);
+
+  const [editingPostId, setEditingPostId] = React.useState<string | null>(null);
+  const [postDraft, setPostDraft] = React.useState("");
+  const [postSaving, setPostSaving] = React.useState(false);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -99,6 +105,31 @@ export default function Screen() {
   function cancelEdit() {
     setEditing(false);
     setBioError("");
+  }
+
+  function openPostEdit(post: PostData) {
+    setEditingPostId(post.id);
+    setPostDraft(post.content);
+  }
+
+  function cancelPostEdit() {
+    setEditingPostId(null);
+    setPostDraft("");
+  }
+
+  async function savePostEdit(postId: string) {
+    setPostSaving(true);
+    try {
+      const updated = await editPost(postId, postDraft);
+      setPosts((current) =>
+        current.map((post) =>
+          post.id === postId ? { ...post, content: updated.content, edited: updated.edited } : post,
+        ),
+      );
+      setEditingPostId(null);
+    } finally {
+      setPostSaving(false);
+    }
   }
 
   async function saveEdit() {
@@ -185,7 +216,40 @@ export default function Screen() {
       <ul data-testid="profile-posts">
         {posts.map((post) => (
           <li key={post.id} data-testid="profile-post">
-            {post.content}
+            {editingPostId === post.id ? (
+              <div data-testid="profile-post-edit-form">
+                <Textarea
+                  data-testid="profile-post-edit-textarea"
+                  value={postDraft}
+                  onChange={(event) => setPostDraft(event.target.value)}
+                />
+                <Button
+                  type="button"
+                  data-testid="profile-post-save-button"
+                  onClick={() => void savePostEdit(post.id)}
+                  disabled={postSaving}
+                >
+                  {"Save"}
+                </Button>
+                <Button type="button" variant="secondary" onClick={cancelPostEdit}>
+                  {"Cancel"}
+                </Button>
+              </div>
+            ) : (
+              <>
+                <span data-testid="profile-post-content">{post.content}</span>
+                {post.edited ? <span data-testid="profile-post-edited">{"Edited"}</span> : null}
+                {isOwner ? (
+                  <Button
+                    type="button"
+                    data-testid="profile-post-edit-button"
+                    onClick={() => openPostEdit(post)}
+                  >
+                    {"Edit"}
+                  </Button>
+                ) : null}
+              </>
+            )}
           </li>
         ))}
       </ul>
