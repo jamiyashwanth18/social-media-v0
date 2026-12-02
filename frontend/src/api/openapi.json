@@ -314,6 +314,28 @@
         ]
       }
     },
+    "/feed/explore": {
+      "get": {
+        "tags": [
+          "Feed"
+        ],
+        "summary": "Explore Feed",
+        "description": "Public posts site-wide, newest first (AC-025). The inner join on `User` drops\nany post whose author's account no longer exists (AC-026); a post itself is\n\"removed\" by deleting its row (app/routers/posts.py's delete_post), so it is\nalready gone from this query without any extra filter.",
+        "operationId": "explore_feed_feed_explore_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExploreFeedOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/posts": {
       "post": {
         "tags": [
@@ -332,6 +354,56 @@
           "required": true
         },
         "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Post text is over the character limit."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/posts/{post_id}": {
+      "get": {
+        "tags": [
+          "Posts"
+        ],
+        "summary": "Get Post",
+        "operationId": "get_post_posts__post_id__get",
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
@@ -342,15 +414,171 @@
               }
             }
           },
+          "404": {
+            "description": "This post does not exist."
+          },
           "422": {
-            "description": "Post text is over the character limit."
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
-        },
+        }
+      },
+      "patch": {
+        "tags": [
+          "Posts"
+        ],
+        "summary": "Update Post",
+        "operationId": "update_post_posts__post_id__patch",
         "security": [
           {
             "HTTPBearer": []
           }
-        ]
+        ],
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Post text is over the character limit."
+          },
+          "404": {
+            "description": "This post does not exist."
+          },
+          "403": {
+            "description": "You can only edit your own posts."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Posts"
+        ],
+        "summary": "Delete Post",
+        "operationId": "delete_post_posts__post_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "This post does not exist."
+          },
+          "403": {
+            "description": "You can only edit your own posts."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/hashtags/{tag}/posts": {
+      "get": {
+        "tags": [
+          "hashtags"
+        ],
+        "summary": "Get Hashtag Posts",
+        "description": "Public posts containing `tag` (case-insensitive), newest first. No auth required.",
+        "operationId": "get_hashtag_posts_hashtags__tag__posts_get",
+        "parameters": [
+          {
+            "name": "tag",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tag"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HashtagPostsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/health": {
@@ -402,6 +630,23 @@
         ],
         "title": "CurrentUser"
       },
+      "ExploreFeedOut": {
+        "properties": {
+          "posts": {
+            "items": {
+              "$ref": "#/components/schemas/PostOut"
+            },
+            "type": "array",
+            "title": "Posts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "posts"
+        ],
+        "title": "ExploreFeedOut",
+        "description": "GET /feed/explore body (AC-025, AC-026): public posts site-wide, newest first,\nexcluding removed posts and posts whose author's account was deleted."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -414,6 +659,23 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HashtagPostsOut": {
+        "properties": {
+          "posts": {
+            "items": {
+              "$ref": "#/components/schemas/PostOut"
+            },
+            "type": "array",
+            "title": "Posts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "posts"
+        ],
+        "title": "HashtagPostsOut",
+        "description": "GET /hashtags/{tag}/posts body (AC-024): public posts with this hashtag, newest first."
       },
       "LoginRequest": {
         "properties": {
@@ -506,6 +768,11 @@
             "type": "string",
             "format": "date-time",
             "title": "Createdat"
+          },
+          "edited": {
+            "type": "boolean",
+            "title": "Edited",
+            "default": false
           }
         },
         "type": "object",
@@ -521,6 +788,20 @@
         ],
         "title": "PostOut",
         "description": "One row of GET /users/{username}/posts (AC-009): a post with its counts."
+      },
+      "PostUpdate": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "PostUpdate",
+        "description": "PATCH /posts/{id} body (AC-018): the post's new text.\n\nNot constrained by Field(max_length=...): the ~500-character limit and the\nempty/whitespace-only rule are both domain validation (AC-015, AC-016/AC-018)\nreported as a 400 PostContentError, not a 422 FastAPI body-validation error."
       },
       "SignupRequest": {
         "properties": {

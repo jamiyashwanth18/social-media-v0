@@ -74,8 +74,14 @@ POST_CONTENT_TOO_LONG = ApiError(
     "Post text is over the character limit.",
 )
 
-# GET /posts/{id}: no post has this id.
+# GET /posts/{id}, PATCH /posts/{id}: no post has this id.
 POST_NOT_FOUND = ApiError(
     status.HTTP_404_NOT_FOUND,
     "This post does not exist.",
+)
+
+# PATCH /posts/{id} (AC-019, NFR-004): the caller is not this post's author.
+POST_NOT_OWNED = ApiError(
+    status.HTTP_403_FORBIDDEN,
+    "You can only edit your own posts.",
 )

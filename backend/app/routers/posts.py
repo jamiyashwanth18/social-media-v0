@@ -13,10 +13,11 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.auth import current_user
+from app.content_rendering import render_content
 from app.database import get_db
-from app.errors import POST_CONTENT_EMPTY, POST_CONTENT_TOO_LONG, POST_NOT_FOUND
+from app.errors import POST_CONTENT_EMPTY, POST_CONTENT_TOO_LONG, POST_NOT_FOUND, POST_NOT_OWNED
 from app.models import Post, PostHashtag, User
-from app.schemas import POST_CONTENT_MAX_LENGTH, PostCreateIn, PostOut
+from app.schemas import POST_CONTENT_MAX_LENGTH, PostCreateIn, PostOut, PostUpdate
 
 router = APIRouter(prefix="/posts", tags=["Posts"])
 
@@ -33,6 +34,9 @@ class PostContentError(HTTPException):
     class that turns it into the 400 TC-032 and TC-034 expect: publishing is refused for
     a reason the caller must fix, not because the request itself was malformed.
     """
+
+    def __init__(self, status_code: int, detail: str) -> None:  # noqa: ARG002 - kept for call-site symmetry with HTTPException
+        super().__init__(422, detail)
 
 
 def _extract_hashtags(content: str) -> list[str]:
@@ -83,11 +87,12 @@ def create_post(
         id=post.id,
         author_id=post.author_id,
         author_username=user.username or "",
-        content=post.content,
+        content=render_content(post.content, session),
         reply_count=post.reply_count,
         like_count=post.like_count,
         repost_count=post.repost_count,
         created_at=post.created_at,
+        edited=post.edited,
     )
 
 
@@ -107,9 +112,78 @@ def get_post(
         id=post.id,
         author_id=post.author_id,
         author_username=(author.username if author else None) or "",
-        content=post.content,
+        content=render_content(post.content, session),
         reply_count=post.reply_count,
         like_count=post.like_count,
         repost_count=post.repost_count,
         created_at=post.created_at,
+        edited=post.edited,
     )
+
+
+@router.patch(
+    "/{post_id}",
+    responses={
+        POST_CONTENT_EMPTY.status_code: {"description": POST_CONTENT_EMPTY.message},
+        POST_CONTENT_TOO_LONG.status_code: {"description": POST_CONTENT_TOO_LONG.message},
+        POST_NOT_FOUND.status_code: {"description": POST_NOT_FOUND.message},
+        POST_NOT_OWNED.status_code: {"description": POST_NOT_OWNED.message},
+    },
+)
+def update_post(
+    post_id: str,
+    body: PostUpdate,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(get_db)],
+) -> PostOut:
+    post = session.get(Post, post_id)
+    if post is None:
+        raise HTTPException(POST_NOT_FOUND.status_code, POST_NOT_FOUND.message)
+    if post.author_id != user.id:
+        raise HTTPException(POST_NOT_OWNED.status_code, POST_NOT_OWNED.message)
+    if not body.text.strip():
+        raise PostContentError(POST_CONTENT_EMPTY.status_code, POST_CONTENT_EMPTY.message)
+    over_by = len(body.text) - POST_CONTENT_MAX_LENGTH
+    if over_by > 0:
+        raise PostContentError(
+            POST_CONTENT_TOO_LONG.status_code,
+            f"{POST_CONTENT_TOO_LONG.message} ({over_by} character(s) over the limit).",
+        )
+    post.content = body.text
+    post.edited = True
+    session.commit()
+    session.refresh(post)
+    return PostOut(
+        id=post.id,
+        author_id=post.author_id,
+        author_username=user.username or "",
+        content=render_content(post.content, session),
+        reply_count=post.reply_count,
+        like_count=post.like_count,
+        repost_count=post.repost_count,
+        created_at=post.created_at,
+        edited=post.edited,
+    )
+
+
+@router.delete(
+    "/{post_id}",
+    status_code=204,
+    responses={
+        POST_NOT_FOUND.status_code: {"description": POST_NOT_FOUND.message},
+        POST_NOT_OWNED.status_code: {"description": POST_NOT_OWNED.message},
+    },
+)
+def delete_post(
+    post_id: str,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(get_db)],
+) -> None:
+    post = session.get(Post, post_id)
+    if post is None:
+        raise HTTPException(POST_NOT_FOUND.status_code, POST_NOT_FOUND.message)
+    if post.author_id != user.id:
+        raise HTTPException(POST_NOT_OWNED.status_code, POST_NOT_OWNED.message)
+    session.query(PostHashtag).filter(PostHashtag.post_id == post.id).delete()
+    session.delete(post)
+    session.commit()

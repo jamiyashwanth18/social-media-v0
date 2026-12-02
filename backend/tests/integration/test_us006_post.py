@@ -44,7 +44,7 @@ def test_tc030_create_valid_post_appears_everywhere(client: TestClient) -> None:
     assert values(own_posts, "id")[0] == created["id"]
 
     explore = expect(client.get("/feed/explore"), 200)
-    assert values(explore, "id")[0] == created["id"]
+    assert values(explore["posts"], "id")[0] == created["id"]
 
 
 def test_tc032_reject_post_over_500_character_limit(client: TestClient) -> None:

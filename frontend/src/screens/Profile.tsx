@@ -2,7 +2,9 @@ import React from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { api } from "@/api/client";
+import { deletePost, editPost } from "@/lib/api";
 import { Button, Input, Label, Textarea } from "@/lib/ui";
+import { PostCard } from "@/components/PostCard";
 
 type ProfileData = {
   username: string;
@@ -12,11 +14,13 @@ type ProfileData = {
 
 type PostData = {
   id: string;
+  authorId?: string;
   content: string;
   createdAt: string;
   likeCount: number;
   replyCount: number;
   repostCount: number;
+  edited?: boolean;
 };
 
 const BIO_TOO_LONG_MESSAGE = "Bio must be 160 characters or fewer";
@@ -36,6 +40,14 @@ export default function Screen() {
   const [bio, setBio] = React.useState("");
   const [bioError, setBioError] = React.useState("");
   const [saving, setSaving] = React.useState(false);
+
+  const [editingPostId, setEditingPostId] = React.useState<string | null>(null);
+  const [postDraft, setPostDraft] = React.useState("");
+  const [postSaving, setPostSaving] = React.useState(false);
+
+  const [deletingPostId, setDeletingPostId] = React.useState<string | null>(null);
+  const [confirmingDeletePostId, setConfirmingDeletePostId] = React.useState<string | null>(null);
+  const [currentUserId, setCurrentUserId] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -69,8 +81,9 @@ export default function Screen() {
 
       const meResult = await api.GET("/auth/me");
       if (cancelled) return;
-      const me = meResult.data as unknown as { username?: string } | undefined;
+      const me = meResult.data as unknown as { id?: string; username?: string } | undefined;
       setIsOwner(Boolean(me?.username) && me?.username === profileResult.data.username);
+      setCurrentUserId(me?.id ?? null);
 
       const postsResult = await api.GET("/users/{username}/posts", {
         params: { path: { username } },
@@ -99,6 +112,50 @@ export default function Screen() {
   function cancelEdit() {
     setEditing(false);
     setBioError("");
+  }
+
+  function openPostEdit(post: PostData) {
+    setEditingPostId(post.id);
+    setPostDraft(post.content);
+  }
+
+  function cancelPostEdit() {
+    setEditingPostId(null);
+    setPostDraft("");
+  }
+
+  function confirmDeletePost(postId: string) {
+    setConfirmingDeletePostId(postId);
+  }
+
+  function cancelDeletePost() {
+    setConfirmingDeletePostId(null);
+  }
+
+  async function performDeletePost(postId: string) {
+    setDeletingPostId(postId);
+    try {
+      await deletePost(postId);
+      setPosts((current) => current.filter((post) => post.id !== postId));
+      setConfirmingDeletePostId(null);
+    } finally {
+      setDeletingPostId(null);
+    }
+  }
+
+  async function savePostEdit(postId: string) {
+    setPostSaving(true);
+    try {
+      const updated = await editPost(postId, postDraft);
+      setPosts((current) =>
+        current.map((post) =>
+          post.id === postId ? { ...post, content: updated.content, edited: updated.edited } : post,
+        ),
+      );
+      setEditingPostId(null);
+    } finally {
+      setPostSaving(false);
+    }
   }
 
   async function saveEdit() {
@@ -185,7 +242,82 @@ export default function Screen() {
       <ul data-testid="profile-posts">
         {posts.map((post) => (
           <li key={post.id} data-testid="profile-post">
-            {post.content}
+            {editingPostId === post.id ? (
+              <div data-testid="profile-post-edit-form">
+                <Textarea
+                  data-testid="profile-post-edit-textarea"
+                  value={postDraft}
+                  onChange={(event) => setPostDraft(event.target.value)}
+                />
+                <Button
+                  type="button"
+                  data-testid="profile-post-save-button"
+                  onClick={() => void savePostEdit(post.id)}
+                  disabled={postSaving}
+                >
+                  {"Save"}
+                </Button>
+                <Button type="button" variant="secondary" onClick={cancelPostEdit}>
+                  {"Cancel"}
+                </Button>
+              </div>
+            ) : (
+              <>
+                <span data-testid="profile-post-content">{post.content}</span>
+                {post.edited ? <span data-testid="profile-post-edited">{"Edited"}</span> : null}
+                <PostCard
+                  post={{
+                    id: post.id,
+                    author: {
+                      id: post.authorId ?? null,
+                      username: profile.username,
+                      displayName: profile.displayName,
+                    },
+                    content: post.content,
+                    createdAt: post.createdAt,
+                    likeCount: post.likeCount,
+                    replyCount: post.replyCount,
+                    edited: post.edited,
+                  }}
+                  currentUserId={currentUserId}
+                />
+                {currentUserId != null && post.authorId === currentUserId ? (
+                  <>
+                    <Button
+                      type="button"
+                      data-testid="profile-post-edit-button"
+                      onClick={() => openPostEdit(post)}
+                    >
+                      {"Edit"}
+                    </Button>
+                    {confirmingDeletePostId === post.id ? (
+                      <div data-testid="profile-post-delete-confirm">
+                        <span>{"Delete this post? This can't be undone."}</span>
+                        <Button
+                          type="button"
+                          data-testid="profile-post-delete-confirm-button"
+                          onClick={() => void performDeletePost(post.id)}
+                          disabled={deletingPostId === post.id}
+                        >
+                          {"Confirm delete"}
+                        </Button>
+                        <Button type="button" variant="secondary" onClick={cancelDeletePost}>
+                          {"Cancel"}
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        type="button"
+                        data-testid="profile-post-delete-button"
+                        onClick={() => confirmDeletePost(post.id)}
+                      >
+                        {"Delete"}
+                      </Button>
+                    )}
+                  </>
+                ) : null}
+              </>
+            )}
           </li>
         ))}
       </ul>

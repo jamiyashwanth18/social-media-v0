@@ -6,6 +6,9 @@ import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
+import { api } from "@/api/client";
+import { deletePost, editPost } from "@/lib/api";
+import { PostText } from "@/lib/postText";
 
 const { Button, Textarea, Label, Badge, Table, THead, TBody, TR, TH, TD, Avatar, Empty } = UI;
 
@@ -27,11 +30,11 @@ const {
 
 const LIMIT = 500;
 
-const CURRENT_USER = { username: "maren.holt", display_name: "Maren Holt" };
+const CURRENT_USER = { id: "u-1", username: "maren.holt", display_name: "Maren Holt" };
 
 const INITIAL_POST = {
   id: "4821",
-  author: { username: "maren.holt", display_name: "Maren Holt" },
+  author: { id: "u-1", username: "maren.holt", display_name: "Maren Holt" },
   text: "Shipping notes, week 48: we cut the compose box down to plain text only — no images, no polls, no link cards. Replies per post went up 18% in nine days. People write more when there is nothing left to decorate.\n\nFull write-up: https://fieldnotes.thoughtline.co/plain-text-only — and yes, @dev.okonkwo called this in March. #buildinpublic #plaintext",
   created_at: "2 Dec 2026 · 09:12",
   updated_at: "2 Dec 2026 · 09:26",
@@ -93,8 +96,6 @@ const CLOCK = [
 
 const SYNC_CLOCK = ["14:02", "14:16", "14:33", "14:47"];
 
-const TOKEN = /(https?:\/\/[^\s]+|@[A-Za-z0-9._]+|#[A-Za-z0-9_]+)/g;
-
 const withAlpha = (hex, alpha) => {
   const h = String(hex).replace("#", "");
   const full =
@@ -114,50 +115,7 @@ const RichText = ({ text }) => {
     <>
       {blocks.map((block, bi) => (
         <p key={bi} className={bi === 0 ? "" : "mt-3"}>
-          {block.split(TOKEN).map((part, i) => {
-            if (!part) return null;
-            if (/^https?:\/\//.test(part)) {
-              return (
-                <a
-                  key={i}
-                  href={part}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="ob-link ob-f align-baseline"
-                  style={{ color: brand.primaryColor }}
-                >
-                  {part.replace(/^https?:\/\//, "")}
-                </a>
-              );
-            }
-            if (part[0] === "@") {
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => navigate("profile")}
-                  className="ob-link ob-f align-baseline"
-                  style={{ color: brand.primaryColor }}
-                >
-                  {part}
-                </button>
-              );
-            }
-            if (part[0] === "#") {
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => navigate("hashtag")}
-                  className="ob-link ob-f align-baseline"
-                  style={{ color: brand.primaryColor }}
-                >
-                  {part}
-                </button>
-              );
-            }
-            return <React.Fragment key={i}>{part}</React.Fragment>;
-          })}
+          <PostText text={block} />
         </p>
       ))}
     </>
@@ -175,6 +133,7 @@ export default function Screen() {
 
   const [loading, setLoading] = React.useState(true);
   const [post, setPost] = React.useState(INITIAL_POST);
+  const [currentUserId, setCurrentUserId] = React.useState(null);
   const [replies, setReplies] = React.useState(INITIAL_REPLIES);
   const [deleted, setDeleted] = React.useState(false);
 
@@ -189,6 +148,8 @@ export default function Screen() {
 
   const [confirmPost, setConfirmPost] = React.useState(false);
   const [confirmReply, setConfirmReply] = React.useState(null);
+  const [deleting, setDeleting] = React.useState(false);
+  const [deleteError, setDeleteError] = React.useState(null);
 
   const [status, setStatus] = React.useState("");
   const [syncAt, setSyncAt] = React.useState(SYNC_CLOCK[0]);
@@ -216,6 +177,18 @@ export default function Screen() {
     return () => {
       timers.current.forEach(clearTimeout);
       timers.current = [];
+    };
+  }, []);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    api.GET("/auth/me").then((result) => {
+      if (cancelled) return;
+      const me = result && result.data ? result.data : null;
+      setCurrentUserId(me ? me.id : null);
+    });
+    return () => {
+      cancelled = true;
     };
   }, []);
 
@@ -283,14 +256,24 @@ export default function Screen() {
     }
     setEditError(null);
     setSaving(true);
-    later(() => {
-      const stamp = CLOCK[Math.min(clockIndex.current, CLOCK.length - 1)];
-      clockIndex.current += 1;
-      setPost((p) => ({ ...p, text: draft, is_edited: true, updated_at: stamp }));
-      setSaving(false);
-      setEditing(false);
-      setStatus("Post updated and marked as edited.");
-    }, 520);
+    const stamp = CLOCK[Math.min(clockIndex.current, CLOCK.length - 1)];
+    clockIndex.current += 1;
+    editPost(post.id, draft)
+      .then((updated) => {
+        setPost((p) => ({
+          ...p,
+          text: updated && updated.content != null ? updated.content : draft,
+          is_edited: updated ? Boolean(updated.edited) : true,
+          updated_at: stamp,
+        }));
+        setSaving(false);
+        setEditing(false);
+        setStatus("Post updated and marked as edited.");
+      })
+      .catch(() => {
+        setSaving(false);
+        setEditError("Could not save this edit. Try again.");
+      });
   };
 
   const submitReply = (e) => {
@@ -384,6 +367,7 @@ export default function Screen() {
   const replyCount = replies.length;
   const over = replyDraft.length - LIMIT;
   const editOver = draft.length - LIMIT;
+  const isOwner = currentUserId != null && currentUserId === post.author.id;
 
   const shell = (children) => (
     <div
@@ -579,6 +563,7 @@ export default function Screen() {
               </div>
               {post.is_edited && (
                 <Badge
+                  data-testid="post-edited-marker"
                   className="text-[10px] font-bold uppercase tracking-[0.14em]"
                   style={{
                     border: `1px solid ${ink}`,
@@ -593,12 +578,16 @@ export default function Screen() {
               )}
             </div>
 
-            {!editing ? (
-              <div className="px-5 pb-5 text-[15px] leading-[1.65]" style={{ maxWidth: "68ch" }}>
+            {!editing || !isOwner ? (
+              <div
+                data-testid="post-text"
+                className="px-5 pb-5 text-[15px] leading-[1.65]"
+                style={{ maxWidth: "68ch" }}
+              >
                 <RichText text={post.text} />
               </div>
             ) : (
-              <form onSubmit={saveEdit} className="px-5 pb-5">
+              <form onSubmit={saveEdit} data-testid="post-edit-form" className="px-5 pb-5">
                 <div className="flex items-baseline justify-between">
                   <Label htmlFor="edit-post" className={labelCls} style={{ color: muted }}>
                     Edit your thought
@@ -615,6 +604,7 @@ export default function Screen() {
                 </div>
                 <Textarea
                   id="edit-post"
+                  data-testid="post-edit-textarea"
                   ref={editRef}
                   rows={6}
                   value={draft}
@@ -654,6 +644,7 @@ export default function Screen() {
                 <div className="mt-4 flex flex-wrap gap-3">
                   <Button
                     type="submit"
+                    data-testid="post-edit-save"
                     disabled={saving || !draft.trim() || editOver > 0}
                     className={btnBase + " ob-solid"}
                     style={solidStyle}
@@ -713,31 +704,34 @@ export default function Screen() {
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <span className={labelCls + " hidden sm:inline"} style={{ color: muted }}>
-                  Your post
-                </span>
-                <button
-                  type="button"
-                  onClick={startEdit}
-                  disabled={editing}
-                  className={btnBase + " ob-outline"}
-                  style={outlineStyle}
-                >
-                  <Edit aria-hidden="true" className="h-4 w-4" />
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  ref={deleteBtnRef}
-                  onClick={() => setConfirmPost(true)}
-                  className={btnBase + " ob-danger"}
-                  style={{ ...outlineStyle, border: `2px solid ${accent}`, color: accent }}
-                >
-                  <Trash aria-hidden="true" className="h-4 w-4" />
-                  Delete
-                </button>
-              </div>
+              {isOwner ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={labelCls + " hidden sm:inline"} style={{ color: muted }}>
+                    Your post
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="post-edit-button"
+                    onClick={startEdit}
+                    disabled={editing}
+                    className={btnBase + " ob-outline"}
+                    style={outlineStyle}
+                  >
+                    <Edit aria-hidden="true" className="h-4 w-4" />
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    ref={deleteBtnRef}
+                    onClick={() => setConfirmPost(true)}
+                    className={btnBase + " ob-danger"}
+                    style={{ ...outlineStyle, border: `2px solid ${accent}`, color: accent }}
+                  >
+                    <Trash aria-hidden="true" className="h-4 w-4" />
+                    Delete
+                  </button>
+                </div>
+              ) : null}
             </div>
           </article>
 
@@ -1067,6 +1061,11 @@ export default function Screen() {
               replies disappear from your profile, the explore feed and every following feed. There
               is no undo and no copy kept.
             </p>
+            {deleteError && (
+              <p role="alert" className="mt-3 text-[13px]" style={{ color: accent }}>
+                {deleteError}
+              </p>
+            )}
             <div className="mt-6 flex flex-wrap justify-end gap-3">
               <button
                 type="button"
@@ -1080,16 +1079,28 @@ export default function Screen() {
               </button>
               <button
                 type="button"
+                data-testid="post-delete-confirm"
+                disabled={deleting}
                 onClick={() => {
-                  setConfirmPost(false);
-                  setDeleted(true);
-                  setStatus("Post deleted.");
+                  setDeleting(true);
+                  setDeleteError(null);
+                  deletePost(post.id)
+                    .then(() => {
+                      setDeleting(false);
+                      setConfirmPost(false);
+                      setDeleted(true);
+                      setStatus("Post deleted.");
+                    })
+                    .catch(() => {
+                      setDeleting(false);
+                      setDeleteError("Could not delete this post. Try again.");
+                    });
                 }}
                 className={btnBase + " ob-solid h-10 px-4"}
                 style={{ ...solidStyle, backgroundColor: accent, border: `2px solid ${accent}` }}
               >
                 <Trash aria-hidden="true" className="h-4 w-4" />
-                Delete post
+                {deleting ? "Deleting…" : "Delete post"}
               </button>
             </div>
           </div>

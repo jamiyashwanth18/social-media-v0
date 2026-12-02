@@ -14,9 +14,81 @@ function renderScreen() {
   );
 }
 
+function explorePost(id: string, content: string, createdAt: string) {
+  return {
+    id,
+    authorId: "u-" + id,
+    authorUsername: "author_" + id,
+    content,
+    replyCount: 0,
+    likeCount: 0,
+    repostCount: 0,
+    createdAt,
+    edited: false,
+  };
+}
+
+function mockExploreGet(postsByCall: Array<ReturnType<typeof explorePost>[]>) {
+  let call = 0;
+  return vi.spyOn(api, "GET").mockImplementation(async (path: string) => {
+    if (path === "/feed/explore") {
+      const posts = postsByCall[Math.min(call, postsByCall.length - 1)];
+      call += 1;
+      return { data: { posts }, error: undefined, response: { status: 200 } as Response } as never;
+    }
+    return { data: {}, error: undefined, response: { status: 200 } as Response } as never;
+  });
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
   clearSessionToken();
+});
+
+describe("Home screen — explore feed", () => {
+  it("[AC-025] shows explore posts newest first", async () => {
+    setSessionToken(crypto.randomUUID());
+    mockExploreGet([
+      [
+        explorePost("p-2", "Newest post", "2026-12-02T10:00:00Z"),
+        explorePost("p-1", "Older post", "2026-12-01T10:00:00Z"),
+      ],
+    ]);
+
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: /Explore/ }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Newest post")).toBeInTheDocument();
+    });
+    const rows = screen.getAllByText(/Newest post|Older post/);
+    expect(rows[0]).toHaveTextContent("Newest post");
+    expect(rows[1]).toHaveTextContent("Older post");
+  });
+
+  it("[AC-026] a reload reflects a post removed since the previous load", async () => {
+    setSessionToken(crypto.randomUUID());
+    mockExploreGet([
+      [
+        explorePost("p-2", "Still here", "2026-12-02T10:00:00Z"),
+        explorePost("p-1", "Will be removed", "2026-12-01T10:00:00Z"),
+      ],
+      [explorePost("p-2", "Still here", "2026-12-02T10:00:00Z")],
+    ]);
+
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: /Explore/ }));
+    await waitFor(() => {
+      expect(screen.getByText("Will be removed")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Sync feed" }));
+
+    await waitFor(() => {
+      expect(screen.queryByText("Will be removed")).not.toBeInTheDocument();
+    });
+    expect(screen.getByText("Still here")).toBeInTheDocument();
+  });
 });
 
 describe("Home screen — composer", () => {

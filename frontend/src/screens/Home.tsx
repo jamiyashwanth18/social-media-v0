@@ -6,8 +6,9 @@ import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
-import { clearSessionToken, createPost } from "@/lib/api";
+import { clearSessionToken, createPost, getExploreFeed } from "@/lib/api";
 import { api } from "@/api/client";
+import { PostText } from "@/lib/postText";
 
 const {
   Button,
@@ -223,6 +224,23 @@ const FOLLOWED_USERNAMES = [
   "marcusfeld",
 ];
 
+// Maps the GET /feed/explore response (AC-025, AC-026) onto the feed row shape this
+// screen already renders.
+const mapExplorePost = (p) => ({
+  id: p.id,
+  record: p.id,
+  display_name: p.authorUsername,
+  username: p.authorUsername,
+  created_label: p.createdAt ? new Date(p.createdAt).toLocaleString() : "",
+  text: p.content,
+  likes: p.likeCount ?? 0,
+  liked: false,
+  replies: p.replyCount ?? 0,
+  is_edited: Boolean(p.edited),
+  in_following: false,
+  is_mine: false,
+});
+
 const toRgba = (hex, alpha) => {
   const raw = String(hex || "#000000").replace("#", "");
   const full =
@@ -246,6 +264,7 @@ export default function Screen() {
   const faint = toRgba(ink, 0.04);
 
   const [posts, setPosts] = React.useState(INITIAL_POSTS);
+  const [explorePosts, setExplorePosts] = React.useState([]);
   const [tab, setTab] = React.useState("following");
   const [query, setQuery] = React.useState("");
   const [draft, setDraft] = React.useState("");
@@ -260,7 +279,6 @@ export default function Screen() {
   const [signingOut, setSigningOut] = React.useState(false);
 
   const pendingText = React.useRef("");
-  const syncAttempts = React.useRef(0);
   const signOutRef = React.useRef(null);
   const textareaRef = React.useRef(null);
 
@@ -329,25 +347,32 @@ export default function Screen() {
   }, [publishing]);
 
   React.useEffect(() => {
-    if (syncState !== "syncing") return undefined;
-    const timer = setTimeout(() => {
-      if (syncAttempts.current === 2) {
-        setSyncState("error");
-      } else {
-        setSyncState("synced");
-        setSyncedAt("14:31");
-      }
-    }, 750);
-    return () => clearTimeout(timer);
-  }, [syncState]);
-
-  React.useEffect(() => {
     if (signOutOpen && signOutRef.current) signOutRef.current.focus();
   }, [signOutOpen]);
 
-  const startSync = () => {
-    syncAttempts.current += 1;
+  // GET /feed/explore (AC-025, AC-026): loads the public explore feed, newest first.
+  // Reloading (mount, or a manual "Sync feed"/"Retry sync") asks the server again, so a
+  // post that was removed — or whose author's account was deleted — simply stops
+  // appearing.
+  const loadExploreFeed = React.useCallback(() => {
     setSyncState("syncing");
+    getExploreFeed()
+      .then((fetched) => {
+        setExplorePosts(fetched.map(mapExplorePost));
+        setSyncState("synced");
+        setSyncedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+      })
+      .catch(() => {
+        setSyncState("error");
+      });
+  }, []);
+
+  React.useEffect(() => {
+    loadExploreFeed();
+  }, [loadExploreFeed]);
+
+  const startSync = () => {
+    loadExploreFeed();
   };
 
   // AC-007: ending the session is a client-side fact (the token is cleared and the
@@ -445,7 +470,7 @@ export default function Screen() {
   };
 
   const followingPosts = posts.filter((p) => p.in_following);
-  const basePosts = tab === "following" ? followingPosts : posts;
+  const basePosts = tab === "following" ? followingPosts : explorePosts;
   const q = query.trim().toLowerCase();
   const visible = q
     ? basePosts.filter(
@@ -775,7 +800,7 @@ export default function Screen() {
               <Tabs
                 tabs={[
                   { key: "following", label: `Following (${followingPosts.length})` },
-                  { key: "explore", label: `Explore (${posts.length})` },
+                  { key: "explore", label: `Explore (${explorePosts.length})` },
                 ]}
                 active={tab}
                 onChange={setTab}
@@ -921,7 +946,7 @@ export default function Screen() {
                               </span>
                             </div>
                             <p className="max-w-[64ch] text-[14px] leading-[1.6]">
-                              {renderText(p.text)}
+                              <PostText text={p.text} />
                             </p>
                             {(p.is_edited || p.is_mine) && (
                               <div className="mt-2 flex flex-wrap items-center gap-1.5">

@@ -17,6 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth import current_user, find_user_by_username
+from app.content_rendering import render_content
 from app.database import get_db
 from app.errors import BIO_TOO_LONG, DISPLAY_NAME_TOO_LONG, USER_NOT_FOUND
 from app.models import Post, User
@@ -45,12 +46,12 @@ def get_profile(username: str, session: Annotated[Session, Depends(get_db)]) -> 
     )
 
 
-def _to_post_out(post: Post, author_username: str) -> PostOut:
+def _to_post_out(post: Post, author_username: str, session: Session) -> PostOut:
     return PostOut(
         id=post.id,
         author_id=post.author_id,
         author_username=author_username,
-        content=post.content,
+        content=render_content(post.content, session),
         reply_count=post.reply_count,
         like_count=post.like_count,
         repost_count=post.repost_count,
@@ -69,7 +70,7 @@ def get_user_posts(username: str, session: Annotated[Session, Depends(get_db)]) 
     posts = session.scalars(
         select(Post).where(Post.author_id == user.id).order_by(Post.created_at.desc())
     ).all()
-    return [_to_post_out(post, user.username or "") for post in posts]
+    return [_to_post_out(post, user.username or "", session) for post in posts]
 
 
 @router.patch(

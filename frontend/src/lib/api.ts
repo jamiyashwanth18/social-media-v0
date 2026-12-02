@@ -25,6 +25,67 @@ export async function createPost(content: string): Promise<PostOut> {
   return data as PostOut;
 }
 //
+// PATCH /posts/{id} (AC-018): author-only edit of a post's text. Marks the post as
+// edited. Returns the updated post as the server sees it.
+export async function editPost(id: string, text: string): Promise<PostOut> {
+  const { data, error } = await api.PATCH("/posts/{post_id}", {
+    params: { path: { post_id: id } },
+    body: { text },
+  });
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not save this edit.";
+    throw new Error(message);
+  }
+  return data as PostOut;
+}
+
+// DELETE /posts/{id} (AC-020, AC-021, NFR-004): author-only delete of a post. Removes
+// it from the author's profile and all feeds.
+export async function deletePost(id: string): Promise<void> {
+  const { error } = await api.DELETE("/posts/{post_id}", {
+    params: { path: { post_id: id } },
+  });
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not delete this post.";
+    throw new Error(message);
+  }
+}
+
+// GET /feed/explore (AC-025, AC-026): recent public posts site-wide, newest first,
+// excluding posts that were removed or whose author's account was deleted.
+export async function getExploreFeed(): Promise<PostOut[]> {
+  const { data, error } = await api.GET("/feed/explore");
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not load the explore feed.";
+    throw new Error(message);
+  }
+  return (data as { posts: PostOut[] }).posts;
+}
+
+// GET /hashtags/{tag}/posts (AC-024): public posts containing a hashtag, newest first.
+export async function getHashtagPosts(tag: string): Promise<PostOut[]> {
+  const { data, error } = await api.GET("/hashtags/{tag}/posts", {
+    params: { path: { tag } },
+  });
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not load this hashtag.";
+    throw new Error(message);
+  }
+  return (data as { posts: PostOut[] }).posts;
+}
+
 // Set at build time: the platform bakes the deployed API URL into the frontend build.
 // The fallback is the local backend so a bare `npm run dev` still points somewhere real.
 export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
