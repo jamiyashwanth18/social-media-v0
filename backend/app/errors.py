@@ -61,3 +61,15 @@ BIO_TOO_LONG = ApiError(
     status.HTTP_422_UNPROCESSABLE_ENTITY,
     "Bio is too long.",
 )
+
+# POST /posts (AC-016): the post text is empty or only whitespace.
+POST_CONTENT_EMPTY = ApiError(
+    status.HTTP_422_UNPROCESSABLE_ENTITY,
+    "Post text cannot be empty.",
+)
+
+# POST /posts (AC-015): the post text exceeds the ~500-character limit.
+POST_CONTENT_TOO_LONG = ApiError(
+    status.HTTP_422_UNPROCESSABLE_ENTITY,
+    "Post text is over the character limit.",
+)

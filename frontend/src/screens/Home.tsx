@@ -6,7 +6,7 @@ import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
-import { clearSessionToken } from "@/lib/api";
+import { clearSessionToken, createPost } from "@/lib/api";
 import { api } from "@/api/client";
 
 const {
@@ -291,36 +291,42 @@ export default function Screen() {
     }
   `;
 
-  // Publish: short optimistic write, then the row lands at the top of the ledger.
+  // Publish: call the generated client, then the row lands at the top of the feed.
   React.useEffect(() => {
     if (!publishing) return undefined;
-    const timer = setTimeout(() => {
-      const nextRecord = String(Math.max(...posts.map((p) => parseInt(p.record, 10))) + 1).padStart(
-        4,
-        "0",
-      );
-      const fresh = {
-        id: "p-" + nextRecord,
-        record: nextRecord,
-        display_name: CURRENT_USER.display_name,
-        username: CURRENT_USER.username,
-        created_label: "Today 14:29",
-        text: pendingText.current,
-        likes: 0,
-        liked: false,
-        replies: 0,
-        is_edited: false,
-        in_following: true,
-        is_mine: true,
-        isNew: true,
-      };
-      setPosts((prev) => [fresh, ...prev]);
-      setPublished(nextRecord);
-      setDraft("");
-      setPublishing(false);
-    }, 620);
-    return () => clearTimeout(timer);
-  }, [publishing, posts]);
+    let cancelled = false;
+    createPost(pendingText.current)
+      .then((created) => {
+        if (cancelled) return;
+        const fresh = {
+          id: created.id,
+          record: created.id,
+          display_name: CURRENT_USER.display_name,
+          username: CURRENT_USER.username,
+          created_label: "Today 14:29",
+          text: created.content,
+          likes: created.like_count ?? 0,
+          liked: false,
+          replies: created.reply_count ?? 0,
+          is_edited: false,
+          in_following: true,
+          is_mine: true,
+          isNew: true,
+        };
+        setPosts((prev) => [fresh, ...prev]);
+        setPublished(created.id);
+        setDraft("");
+        setPublishing(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setComposeError(err instanceof Error ? err.message : "Could not publish this post.");
+        setPublishing(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [publishing]);
 
   React.useEffect(() => {
     if (syncState !== "syncing") return undefined;
@@ -619,6 +625,7 @@ export default function Screen() {
               </Label>
               <Textarea
                 id="thought"
+                data-testid="composer-input"
                 ref={textareaRef}
                 value={draft}
                 disabled={publishing}
@@ -650,11 +657,16 @@ export default function Screen() {
                   style={{ color: overBy > 0 ? accent : muted }}
                 >
                   <span className="font-bold">{draft.length}</span> / {CHAR_LIMIT} characters
-                  {overBy > 0 ? ` — ${overBy} over the limit` : " · ⌘ + Enter publishes"}
+                  {overBy > 0 ? (
+                    <span data-testid="composer-overlimit"> — {overBy} over the limit</span>
+                  ) : (
+                    " · ⌘ + Enter publishes"
+                  )}
                 </p>
                 <Button
                   type="submit"
-                  disabled={publishing}
+                  data-testid="composer-submit"
+                  disabled={publishing || overBy > 0 || !draft.trim()}
                   className={
                     "h-11 px-6 text-[13px] font-bold uppercase tracking-[0.14em] transition-opacity " +
                     (publishing ? "opacity-50" : "hover:opacity-80")

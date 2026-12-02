@@ -73,6 +73,15 @@ class UserUpdateIn(ApiModel):
     bio: str | None = Field(default=None, max_length=BIO_MAX_LENGTH)
 
 
+POST_CONTENT_MAX_LENGTH = 500
+
+
+class PostCreateIn(ApiModel):
+    """POST /posts body (AC-014, AC-015, AC-016)."""
+
+    content: str
+
+
 class PostOut(ApiModel):
     """One row of GET /users/{username}/posts (AC-009): a post with its counts."""
 

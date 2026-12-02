@@ -40,6 +40,23 @@ class Post(Base):
     )
 
     author: Mapped["User"] = relationship("User", back_populates="posts")
+    hashtags: Mapped[list["PostHashtag"]] = relationship(
+        "PostHashtag", back_populates="post", cascade="all, delete-orphan"
+    )
+
+
+class PostHashtag(Base):
+    """A #hashtag token found in a post's content (US-006), one row per occurrence."""
+
+    __tablename__ = "post_hashtags"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    post_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("posts.id"), nullable=False, index=True
+    )
+    hashtag: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+
+    post: Mapped["Post"] = relationship("Post", back_populates="hashtags")
 
 
 class UserSession(Base):
