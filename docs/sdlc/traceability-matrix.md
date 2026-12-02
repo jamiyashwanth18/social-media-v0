@@ -9,21 +9,21 @@ Built from recorded links, not written by a model: requirement key → plan item
 <!-- sdlc:auto:start matrix -->
 | Requirement | Epic | Title | Plan items | Sprint | Design | Code | Commits | Ticket | Test step | Tests | Result | AC tests | Deployed |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| US-001 | EPIC-001 | Sign up with email and password | — | — | — | — | — | not started | not run | 0 | No tests | 0/4 tested · 0/4 passing | — |
-| US-002 | EPIC-001 | Sign in to an existing account | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-003 | EPIC-001 | Sign out and session expiry | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-004 | EPIC-002 | View a user profile | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-005 | EPIC-002 | Edit my own profile | — | — | — | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
-| US-006 | EPIC-003 | Create a text post | — | — | — | — | — | not started | not run | 0 | No tests | 0/4 tested · 0/4 passing | — |
-| US-007 | EPIC-003 | Edit my own post | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-008 | EPIC-003 | Delete my own post | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-009 | EPIC-003 | Links, mentions and hashtags for discovery | — | — | — | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
-| US-010 | EPIC-004 | View the public/explore feed | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-011 | EPIC-004 | View my following feed | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-012 | EPIC-004 | Post display details | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-013 | EPIC-005 | Follow and unfollow users | — | — | — | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
-| US-014 | EPIC-005 | Like and unlike posts | — | — | — | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
-| US-015 | EPIC-005 | Reply to posts | — | — | — | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
-| US-016 | EPIC-006 | Cookie / consent notice | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-017 | EPIC-006 | Privacy policy page | — | — | — | — | — | not started | not run | 0 | No tests | 0/1 tested · 0/1 passing | — |
+| US-001 | EPIC-001 | Sign up with email and password | US-001, US-001-T1, US-001-T2, US-001-T3 | 1 | POST /auth/signup, api_backend, database, sessions, users, web_frontend | — | — | not started | not run | 0 | No tests | 0/4 tested · 0/4 passing | — |
+| US-002 | EPIC-001 | Sign in to an existing account | US-002 | 1 | POST /auth/login, api_backend, sessions, users, web_frontend | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-003 | EPIC-001 | Sign out and session expiry | US-003 | 1 | POST /auth/logout, api_backend, sessions, web_frontend | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-004 | EPIC-002 | View a user profile | US-004 | 2 | GET /users/{username}, GET /users/{username}/posts, api_backend, posts, users, web_frontend | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-005 | EPIC-002 | Edit my own profile | US-005 | 2 | PATCH /users/me, api_backend, users, web_frontend | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
+| US-006 | EPIC-003 | Create a text post | US-006, US-006-T1, US-006-T2, US-006-T3 | 2 | POST /posts, api_backend, database, post_hashtags, posts, web_frontend | — | — | not started | not run | 0 | No tests | 0/4 tested · 0/4 passing | — |
+| US-007 | EPIC-003 | Edit my own post | US-007 | 3 | PATCH /posts/{id}, api_backend, posts, web_frontend | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-008 | EPIC-003 | Delete my own post | US-008 | 3 | DELETE /posts/{id}, api_backend, posts, web_frontend | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-009 | EPIC-003 | Links, mentions and hashtags for discovery | US-009 | 3 | GET /hashtags/{tag}/posts, api_backend, post_hashtags, posts, users, web_frontend | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
+| US-010 | EPIC-004 | View the public/explore feed | US-010 | 3 | GET /feed/explore, api_backend, posts, web_frontend | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-011 | EPIC-004 | View my following feed | US-011 | 4 | GET /feed/following, api_backend, follows, posts, web_frontend | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-012 | EPIC-004 | Post display details | US-012 | 3 | posts, web_frontend | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-013 | EPIC-005 | Follow and unfollow users | US-013 | 4 | DELETE /follows/{username}, POST /follows/{username}, api_backend, follows, users, web_frontend | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
+| US-014 | EPIC-005 | Like and unlike posts | US-014 | 4 | DELETE /posts/{id}/like, POST /posts/{id}/like, api_backend, likes, posts, web_frontend | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
+| US-015 | EPIC-005 | Reply to posts | US-015 | 4 | DELETE /replies/{id}, GET /posts/{id}/replies, POST /posts/{id}/replies, api_backend, posts, replies, web_frontend | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
+| US-016 | EPIC-006 | Cookie / consent notice | US-016 | 2 | web_frontend | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-017 | EPIC-006 | Privacy policy page | US-017 | 1 | web_frontend | — | — | not started | not run | 0 | No tests | 0/1 tested · 0/1 passing | — |
 <!-- sdlc:auto:end matrix -->
