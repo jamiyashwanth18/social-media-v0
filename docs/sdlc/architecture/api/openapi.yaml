@@ -2,6 +2,496 @@
 openapi: 3.1.0
 info:
   title: Social media - v0
-  version: architecture-v0
+  version: architecture-v1
   description: Designed API from the approved architecture (not extracted from code).
-paths: {}
+paths:
+  /auth/login:
+    post:
+      summary: Sign in with email and password; generic error on mismatch.
+      description: Sign in with email and password; generic error on mismatch.
+      operationId: post_auth_login
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ email, password }'
+      responses:
+        '200':
+          description: '200 { token, expires_at, user } | 401 { error: ''invalid credentials''
+            }'
+  /auth/logout:
+    post:
+      summary: Revoke the current session token on the server.
+      description: Revoke the current session token on the server.
+      operationId: post_auth_logout
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: (empty)
+      responses:
+        '200':
+          description: '204'
+      security:
+      - bearerAuth: []
+  /auth/signup:
+    post:
+      summary: Create account; validates unique email/username and password length,
+        returns opaque session token.
+      description: Create account; validates unique email/username and password length,
+        returns opaque session token.
+      operationId: post_auth_signup
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ email, password, username, display_name }'
+      responses:
+        '200':
+          description: '201 { token, expires_at, user: { id, username, display_name,
+            bio } }'
+  /feed/explore:
+    get:
+      summary: Recent public posts site-wide, reverse-chronological.
+      description: Recent public posts site-wide, reverse-chronological.
+      operationId: get_feed_explore
+      parameters: []
+      responses:
+        '200':
+          description: '200 { items: [post], next_cursor }'
+      security:
+      - bearerAuth: []
+  /feed/following:
+    get:
+      summary: Posts from followed users, reverse-chronological; empty state when
+        following none.
+      description: Posts from followed users, reverse-chronological; empty state when
+        following none.
+      operationId: get_feed_following
+      parameters: []
+      responses:
+        '200':
+          description: '200 { items: [post], next_cursor }'
+      security:
+      - bearerAuth: []
+  /follows/{username}:
+    post:
+      summary: Follow a user; no self-follow.
+      description: Follow a user; no self-follow.
+      operationId: post_follows_username
+      parameters:
+      - name: username
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: (none)
+      responses:
+        '200':
+          description: '200 { following: true } | 400 self'
+      security:
+      - bearerAuth: []
+    delete:
+      summary: Unfollow a user; their posts leave the following feed.
+      description: Unfollow a user; their posts leave the following feed.
+      operationId: delete_follows_username
+      parameters:
+      - name: username
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: '200 { following: false }'
+      security:
+      - bearerAuth: []
+  /hashtags/{tag}/posts:
+    get:
+      summary: Public posts containing a hashtag, reverse-chronological.
+      description: Public posts containing a hashtag, reverse-chronological.
+      operationId: get_hashtags_tag_posts
+      parameters:
+      - name: tag
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: '200 { items: [post], next_cursor }'
+      security:
+      - bearerAuth: []
+  /posts:
+    post:
+      summary: Create a text post up to 500 chars; rejects empty/whitespace/over-limit.
+      description: Create a text post up to 500 chars; rejects empty/whitespace/over-limit.
+      operationId: post_posts
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ text }'
+      responses:
+        '200':
+          description: '201 { post } | 422 { over_by } '
+      security:
+      - bearerAuth: []
+  /posts/{id}:
+    get:
+      summary: Single post with author, timestamp, text, like and reply counts, edited
+        flag.
+      description: Single post with author, timestamp, text, like and reply counts,
+        edited flag.
+      operationId: get_posts_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 { post }
+      security:
+      - bearerAuth: []
+    patch:
+      summary: Author-only edit of post text; marks post as edited.
+      description: Author-only edit of post text; marks post as edited.
+      operationId: patch_posts_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ text }'
+      responses:
+        '200':
+          description: 200 { post } | 403 | 422
+      security:
+      - bearerAuth: []
+    delete:
+      summary: Author-only delete; removes from profile and all feeds.
+      description: Author-only delete; removes from profile and all feeds.
+      operationId: delete_posts_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 204 | 403
+      security:
+      - bearerAuth: []
+  /posts/{id}/like:
+    post:
+      summary: Like a post; idempotent, no double-count.
+      description: Like a post; idempotent, no double-count.
+      operationId: post_posts_id_like
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: (none)
+      responses:
+        '200':
+          description: '200 { like_count, liked_by_me: true }'
+      security:
+      - bearerAuth: []
+    delete:
+      summary: Remove own like; decrements count.
+      description: Remove own like; decrements count.
+      operationId: delete_posts_id_like
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: '200 { like_count, liked_by_me: false }'
+      security:
+      - bearerAuth: []
+  /posts/{id}/replies:
+    get:
+      summary: Replies to a post, reverse-chronological, with author and timestamp.
+      description: Replies to a post, reverse-chronological, with author and timestamp.
+      operationId: get_posts_id_replies
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: '200 { items: [reply], next_cursor }'
+      security:
+      - bearerAuth: []
+    post:
+      summary: Reply to a post with text within 500 chars; increases reply count.
+      description: Reply to a post with text within 500 chars; increases reply count.
+      operationId: post_posts_id_replies
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ text }'
+      responses:
+        '200':
+          description: 201 { reply } | 422
+      security:
+      - bearerAuth: []
+  /replies/{id}:
+    delete:
+      summary: Author-only delete of a reply; decreases parent reply count.
+      description: Author-only delete of a reply; decreases parent reply count.
+      operationId: delete_replies_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 204 | 403
+      security:
+      - bearerAuth: []
+  /users/me:
+    patch:
+      summary: Edit own display name and/or bio within length limits.
+      description: Edit own display name and/or bio within length limits.
+      operationId: patch_users_me
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ display_name?, bio? }'
+      responses:
+        '200':
+          description: 200 { user } | 422 length error
+      security:
+      - bearerAuth: []
+  /users/{username}:
+    get:
+      summary: Public profile with username, display name, bio; 404 if unknown.
+      description: Public profile with username, display name, bio; 404 if unknown.
+      operationId: get_users_username
+      parameters:
+      - name: username
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 { username, display_name, bio, is_following, is_self }
+            | 404
+      security:
+      - bearerAuth: []
+  /users/{username}/posts:
+    get:
+      summary: A user's posts, reverse-chronological, with counts.
+      description: A user's posts, reverse-chronological, with counts.
+      operationId: get_users_username_posts
+      parameters:
+      - name: username
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: '200 { items: [post], next_cursor }'
+      security:
+      - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    users:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        password_hash:
+          type: string
+        username:
+          type: string
+        display_name:
+          type: string
+        bio:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - email
+      - password_hash
+      - username
+      - display_name
+      - created_at
+    sessions:
+      type: object
+      properties:
+        token:
+          type: string
+        user_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - token
+      - user_id
+      - created_at
+      - expires_at
+    posts:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        author_id:
+          type: string
+          format: uuid
+        text:
+          type: string
+        is_edited:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - author_id
+      - text
+      - is_edited
+      - created_at
+      - updated_at
+    replies:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        post_id:
+          type: string
+          format: uuid
+        author_id:
+          type: string
+          format: uuid
+        text:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - post_id
+      - author_id
+      - text
+      - created_at
+    likes:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        post_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - user_id
+      - post_id
+      - created_at
+    follows:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        follower_id:
+          type: string
+          format: uuid
+        followee_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - follower_id
+      - followee_id
+      - created_at
+    post_hashtags:
+      type: object
+      properties:
+        post_id:
+          type: string
+          format: uuid
+        tag:
+          type: string
+      required:
+      - post_id
+      - tag
