@@ -140,7 +140,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Explore Feed */
+        /**
+         * Explore Feed
+         * @description Public posts site-wide, newest first (AC-025). The inner join on `User` drops
+         *     any post whose author's account no longer exists (AC-026); a post itself is
+         *     "removed" by deleting its row (app/routers/posts.py's delete_post), so it is
+         *     already gone from this query without any extra filter.
+         */
         get: operations["explore_feed_feed_explore_get"];
         put?: never;
         post?: never;
@@ -255,6 +261,15 @@ export interface components {
             email: string;
             /** Role */
             role: string;
+        };
+        /**
+         * ExploreFeedOut
+         * @description GET /feed/explore body (AC-025, AC-026): public posts site-wide, newest first,
+         *     excluding removed posts and posts whose author's account was deleted.
+         */
+        ExploreFeedOut: {
+            /** Posts */
+            posts: components["schemas"]["PostOut"][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -643,7 +658,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PostOut"][];
+                    "application/json": components["schemas"]["ExploreFeedOut"];
                 };
             };
         };

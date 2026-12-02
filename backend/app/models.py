@@ -19,20 +19,26 @@ class User(Base):
     bio: Mapped[str | None] = mapped_column(String(500), nullable=True)
     display_name: Mapped[str | None] = mapped_column(String(50), nullable=True)
 
-    posts: Mapped[list["Post"]] = relationship("Post", back_populates="author")
+    posts: Mapped[list["Post"]] = relationship(
+        "Post", back_populates="author", cascade="all, delete-orphan"
+    )
 
 
 class Post(Base):
     """A user's post (US-004): shown reverse-chronologically on their public profile."""
 
     __tablename__ = "posts"
-    __table_args__ = (Index("ix_posts_author_id_created_at", "author_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_posts_author_id_created_at", "author_id", "created_at"),
+        Index("idx_posts_public_created_at", "is_public", "created_at"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
     author_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("users.id"), nullable=False, index=True
     )
     content: Mapped[str] = mapped_column(String(500), nullable=False)
+    is_public: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     reply_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     like_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     repost_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

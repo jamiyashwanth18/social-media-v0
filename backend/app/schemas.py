@@ -111,3 +111,10 @@ class HashtagPostsOut(ApiModel):
     """GET /hashtags/{tag}/posts body (AC-024): public posts with this hashtag, newest first."""
 
     posts: list[PostOut]
+
+
+class ExploreFeedOut(ApiModel):
+    """GET /feed/explore body (AC-025, AC-026): public posts site-wide, newest first,
+    excluding removed posts and posts whose author's account was deleted."""
+
+    posts: list[PostOut]

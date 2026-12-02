@@ -290,6 +290,7 @@
           "Feed"
         ],
         "summary": "Explore Feed",
+        "description": "Public posts site-wide, newest first (AC-025). The inner join on `User` drops\nany post whose author's account no longer exists (AC-026); a post itself is\n\"removed\" by deleting its row (app/routers/posts.py's delete_post), so it is\nalready gone from this query without any extra filter.",
         "operationId": "explore_feed_feed_explore_get",
         "responses": {
           "200": {
@@ -297,11 +298,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/PostOut"
-                  },
-                  "type": "array",
-                  "title": "Response Explore Feed Feed Explore Get"
+                  "$ref": "#/components/schemas/ExploreFeedOut"
                 }
               }
             }
@@ -632,6 +629,23 @@
           "role"
         ],
         "title": "CurrentUser"
+      },
+      "ExploreFeedOut": {
+        "properties": {
+          "posts": {
+            "items": {
+              "$ref": "#/components/schemas/PostOut"
+            },
+            "type": "array",
+            "title": "Posts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "posts"
+        ],
+        "title": "ExploreFeedOut",
+        "description": "GET /feed/explore body (AC-025, AC-026): public posts site-wide, newest first,\nexcluding removed posts and posts whose author's account was deleted."
       },
       "HTTPValidationError": {
         "properties": {

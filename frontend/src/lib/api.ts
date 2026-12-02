@@ -57,6 +57,20 @@ export async function deletePost(id: string): Promise<void> {
   }
 }
 
+// GET /feed/explore (AC-025, AC-026): recent public posts site-wide, newest first,
+// excluding posts that were removed or whose author's account was deleted.
+export async function getExploreFeed(): Promise<PostOut[]> {
+  const { data, error } = await api.GET("/feed/explore");
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not load the explore feed.";
+    throw new Error(message);
+  }
+  return (data as { posts: PostOut[] }).posts;
+}
+
 // GET /hashtags/{tag}/posts (AC-024): public posts containing a hashtag, newest first.
 export async function getHashtagPosts(tag: string): Promise<PostOut[]> {
   const { data, error } = await api.GET("/hashtags/{tag}/posts", {
