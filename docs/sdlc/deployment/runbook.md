@@ -14,11 +14,13 @@ Push to `main` to run `.github/workflows/deploy.yml`, or start a deployment from
 <!-- sdlc:auto:start rollback -->
 Redeploy the last good version from the platform's Deployment tab, or revert the offending commit on `main` — the workflow redeploys.
 
-**Last live version:** 47acb7a25db5 (`47acb7a`)
+**Last live version:** 2dbf9cda50f7 (`2dbf9cd`)
 <!-- sdlc:auto:end rollback -->
 
 <!-- sdlc:auto:start recent-failures -->
-_No failed deployments recorded._
+| Date | Version | Summary |
+|---|---|---|
+| 2026-12-02 | d9d1bb4226a4 | No GitHub Actions run ever started for this deployment, even after the deploy workflow was republished. Check that .github/workflows/deploy.yml exists on the default branch and that Actions is enabled for this repository. |
 <!-- sdlc:auto:end recent-failures -->
 
 ## Contacts and escalation

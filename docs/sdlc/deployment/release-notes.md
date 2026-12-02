@@ -3,6 +3,21 @@
 > Maintained by QuorQ AI SDLC. Text between `sdlc:auto` markers is regenerated; anything outside them is yours and is kept.
 
 <!-- sdlc:auto:start releases -->
+## 2dbf9cda50f7 — 2026-12-02
+
+**Commit:** `2dbf9cd`
+
+**Delivered:**
+- US-004: View a user profile
+- US-005: Edit my own profile
+- US-006: Create a text post
+- US-007: Edit my own post
+- US-008: Delete my own post
+- US-009: Links, mentions and hashtags for discovery
+- US-010: View the public/explore feed
+- US-012: Post display details
+- US-016: Cookie / consent notice
+
 ## 47acb7a25db5 — 2026-12-02
 
 **Commit:** `47acb7a`
