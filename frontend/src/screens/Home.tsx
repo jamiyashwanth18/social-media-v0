@@ -6,6 +6,8 @@ import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
+import { clearSessionToken } from "@/lib/api";
+import { api } from "@/api/client";
 
 const {
   Button,
@@ -255,6 +257,7 @@ export default function Screen() {
   const [consent, setConsent] = React.useState(null);
   const [consentOpen, setConsentOpen] = React.useState(true);
   const [signOutOpen, setSignOutOpen] = React.useState(false);
+  const [signingOut, setSigningOut] = React.useState(false);
 
   const pendingText = React.useRef("");
   const syncAttempts = React.useRef(0);
@@ -339,6 +342,24 @@ export default function Screen() {
   const startSync = () => {
     syncAttempts.current += 1;
     setSyncState("syncing");
+  };
+
+  // AC-007: ending the session is a client-side fact (the token is cleared and the
+  // signed-out screen is shown) whether or not the server call to revoke it
+  // succeeds — nobody should be stuck "signed in" on this device just because the
+  // network dropped the request.
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await api.POST("/auth/logout");
+    } catch {
+      // The token is cleared locally regardless: see the comment above.
+    } finally {
+      clearSessionToken();
+      setSigningOut(false);
+      setSignOutOpen(false);
+      navigate("signin");
+    }
   };
 
   const handlePublish = (event) => {
@@ -539,18 +560,20 @@ export default function Screen() {
                 <Button
                   ref={signOutRef}
                   type="button"
-                  onClick={() => navigate("signin")}
-                  className="h-9 px-3 text-[12px] font-bold uppercase tracking-[0.12em] transition-opacity hover:opacity-80"
+                  disabled={signingOut}
+                  onClick={handleSignOut}
+                  className="h-9 px-3 text-[12px] font-bold uppercase tracking-[0.12em] transition-opacity hover:opacity-80 disabled:opacity-60"
                   style={{
                     backgroundColor: ink,
                     color: bg,
                     borderRadius: brand.radius,
                   }}
                 >
-                  Sign out
+                  {signingOut ? "Signing out…" : "Sign out"}
                 </Button>
                 <Button
                   type="button"
+                  disabled={signingOut}
                   onClick={() => setSignOutOpen(false)}
                   className="h-9 px-3 text-[12px] font-bold uppercase tracking-[0.12em] hover:opacity-70"
                   style={ghostButton}

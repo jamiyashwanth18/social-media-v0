@@ -17,7 +17,7 @@ from sqlalchemy import inspect
 
 from app import auth
 from app.database import DATABASE_URL, engine
-from app.routers import signup
+from app.routers import logout, signup
 from app.seed import seed_from_env
 
 _ALEMBIC_INI = Path(__file__).resolve().parent.parent / "alembic.ini"
@@ -84,6 +84,7 @@ app.add_middleware(
 )
 app.include_router(auth.router)
 app.include_router(signup.router)
+app.include_router(logout.router)
 
 
 @app.get("/health")

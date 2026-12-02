@@ -61,4 +61,6 @@ def signup(body: SignupRequest, session: Annotated[Session, Depends(get_db)]) ->
 
     user = find_user(session, email)
     assert user is not None
-    return LoginResponse(token=issue_token(user))
+    token = issue_token(session, user)
+    session.commit()
+    return LoginResponse(token=token)

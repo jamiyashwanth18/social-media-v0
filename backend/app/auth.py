@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session
 from app import errors
 from app.api_model import ApiModel
 from app.database import get_db
-from app.models import User
+from app.models import User, UserSession
 
 ADMIN_ROLE = "admin"
 USER_ROLE = "user"
@@ -103,13 +103,30 @@ def ensure_user(
     return True
 
 
-def issue_token(user: User) -> str:
+def issue_token(session: Session, user: User) -> str:
+    """Issue a token and the `sessions` row that backs it (US-003): `/auth/logout`
+    revokes that row (AC-007), and every authenticated request slides its
+    `expires_at` forward (AC-008), so a session only lapses after its expiry time
+    passes with no activity at all.
+    """
     now = datetime.now(UTC)
+    session_id = str(uuid4())
+    expires_at = now + TOKEN_LIFETIME
+    session.add(
+        UserSession(
+            id=session_id,
+            user_id=str(getattr(user, _KEY)),
+            issued_at=now,
+            expires_at=expires_at,
+        )
+    )
+    session.flush()
     claims = {
         "sub": str(getattr(user, _KEY)),
+        "sid": session_id,
         "role": user.role,
         "iat": now,
-        "exp": now + TOKEN_LIFETIME,
+        "exp": expires_at,
     }
     return jwt.encode(claims, _SECRET, algorithm=_ALGORITHM)
 
@@ -122,17 +139,52 @@ def _refused() -> HTTPException:
     )
 
 
-def current_user(
+def _session_expired() -> HTTPException:
+    return HTTPException(
+        errors.SESSION_EXPIRED.status_code,
+        errors.SESSION_EXPIRED.message,
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+def _as_utc(value: datetime) -> datetime:
+    """Some backends (SQLite in the unit tests) hand datetimes back naive."""
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+def current_session(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
     session: Annotated[Session, Depends(get_db)],
-) -> User:
-    """The signed-in user. Add `Depends(current_user)` to any route that needs one."""
+) -> UserSession:
+    """The session a bearer token names, rejecting it the moment it has been
+    revoked (AC-007) or has reached its expiry time without activity (AC-008).
+    Every call that reaches here *is* activity, so it slides `expires_at` forward
+    another `TOKEN_LIFETIME`.
+    """
     if credentials is None:
         raise _refused()
     try:
         claims = jwt.decode(credentials.credentials, _SECRET, algorithms=[_ALGORITHM])
-        key = _KEY_COLUMN.type.python_type(claims["sub"])
+        session_id = str(claims["sid"])
     except (jwt.PyJWTError, KeyError, TypeError, ValueError):
+        raise _refused() from None
+    record = session.get(UserSession, session_id)
+    now = datetime.now(UTC)
+    if record is None or record.revoked_at is not None or _as_utc(record.expires_at) <= now:
+        raise _session_expired()
+    record.expires_at = now + TOKEN_LIFETIME
+    session.commit()
+    return record
+
+
+def current_user(
+    record: Annotated[UserSession, Depends(current_session)],
+    session: Annotated[Session, Depends(get_db)],
+) -> User:
+    """The signed-in user. Add `Depends(current_user)` to any route that needs one."""
+    try:
+        key = _KEY_COLUMN.type.python_type(record.user_id)
+    except (TypeError, ValueError):
         raise _refused() from None
     user = session.get(User, key)
     if user is None:
@@ -159,7 +211,9 @@ def login(body: LoginRequest, session: Annotated[Session, Depends(get_db)]) -> L
             errors.INVALID_CREDENTIALS.status_code,
             errors.INVALID_CREDENTIALS.message,
         )
-    return LoginResponse(token=issue_token(user))
+    token = issue_token(session, user)
+    session.commit()
+    return LoginResponse(token=token)
 
 
 @router.get("/me")

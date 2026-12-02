@@ -46,3 +46,11 @@ export function clearSessionToken(): void {
     // Nothing to clear if storage was never reachable.
   }
 }
+
+// Whether a session token is on hand at all (AC-007/AC-008): a cheap, synchronous
+// check an account-only page can make before it even asks the server whether the
+// token still works. Not a guarantee the token is still valid — a token can also
+// be rejected later by the server once it has expired.
+export function hasSessionToken(): boolean {
+  return Boolean(getSessionToken());
+}

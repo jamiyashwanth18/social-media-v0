@@ -5,9 +5,14 @@ explains a failure in every test that uses it.
 
 US-001.3: signup endpoint integration tests (AC-001..AC-004) for POST /auth/signup live
 at the bottom of this file, named with their test case IDs.
+
+US-003.3: sign-out and session expiry integration tests (AC-007, AC-008) for
+POST /auth/logout live at the very bottom, named with their test case IDs.
 """
 
+import os
 import secrets
+import time
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
@@ -252,3 +257,84 @@ def test_tc005_generic_error_message_identical_for_wrong_email_and_wrong_passwor
     assert wrong_password_response.status_code == 401, wrong_password_response.text
     assert unknown_email_response.status_code == 401, unknown_email_response.text
     assert wrong_password_response.json() == unknown_email_response.json()
+
+
+# US-003.3: sign-out and session expiry integration tests (AC-007, AC-008) for
+# POST /auth/logout, named with their test case IDs.
+
+
+def test_tc010_sign_out_revokes_session_and_blocks_account_only_access(
+    client: TestClient, db_session: Session
+) -> None:
+    email = _email()
+    pw = secrets.token_urlsafe(16)
+    ensure_user(db_session, email=email, password=pw, role=USER_ROLE)
+
+    login_body = expect(client.post("/auth/login", json={"email": email, "password": pw}), 200)
+    tok = login_body["token"]
+    signed_in = TestClient(client.app)
+    signed_in.headers["Authorization"] = f"Bearer {tok}"
+
+    logout_response = signed_in.post("/auth/logout")
+    assert logout_response.status_code == 200, logout_response.text
+
+    blocked_response = signed_in.patch("/users/me", json={"bio": "Hello world"})
+    assert blocked_response.status_code == 401, blocked_response.text
+
+
+def test_tc012_signing_out_twice_is_rejected_on_the_second_attempt(
+    client: TestClient, db_session: Session
+) -> None:
+    email = _email()
+    pw = secrets.token_urlsafe(16)
+    ensure_user(db_session, email=email, password=pw, role=USER_ROLE)
+
+    login_body = expect(client.post("/auth/login", json={"email": email, "password": pw}), 200)
+    tok = login_body["token"]
+    signed_in = TestClient(client.app)
+    signed_in.headers["Authorization"] = f"Bearer {tok}"
+
+    first_logout = signed_in.post("/auth/logout")
+    assert first_logout.status_code == 200, first_logout.text
+
+    second_logout = signed_in.post("/auth/logout")
+    assert second_logout.status_code == 401, second_logout.text
+
+
+def test_tc013_expired_session_rejected_on_account_only_endpoint(
+    client: TestClient, db_session: Session
+) -> None:
+    email = _email()
+    pw = secrets.token_urlsafe(16)
+    ensure_user(db_session, email=email, password=pw, role=USER_ROLE)
+
+    login_body = expect(client.post("/auth/login", json={"email": email, "password": pw}), 200)
+    tok = login_body["token"]
+
+    # The sandbox configures a short session expiry window so idle time can be made to
+    # exceed it without the suite waiting for a real-world expiry window.
+    expiry_seconds = float(os.environ.get("SESSION_EXPIRY_SECONDS", "2"))
+    time.sleep(expiry_seconds + 1)
+
+    signed_in = TestClient(client.app)
+    signed_in.headers["Authorization"] = f"Bearer {tok}"
+    response = signed_in.patch("/users/me", json={"bio": "Hi there"})
+
+    assert response.status_code == 401, response.text
+
+
+def test_tc015_active_session_within_expiry_is_still_accepted(
+    client: TestClient, db_session: Session
+) -> None:
+    email = _email()
+    pw = secrets.token_urlsafe(16)
+    ensure_user(db_session, email=email, password=pw, role=USER_ROLE)
+
+    login_body = expect(client.post("/auth/login", json={"email": email, "password": pw}), 200)
+    tok = login_body["token"]
+    signed_in = TestClient(client.app)
+    signed_in.headers["Authorization"] = f"Bearer {tok}"
+
+    response = signed_in.patch("/users/me", json={"bio": "Still here"})
+
+    assert response.status_code == 200, response.text

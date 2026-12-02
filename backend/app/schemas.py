@@ -44,3 +44,9 @@ class SignupRequest(ApiModel):
     email: str = Field(min_length=1)
     username: str = Field(min_length=1)
     password: str = Field(min_length=SIGNUP_MIN_PASSWORD_LENGTH)
+
+
+class LogoutResponse(ApiModel):
+    """POST /auth/logout body (AC-007): confirms the session token was revoked."""
+
+    message: str = "Signed out."

@@ -36,3 +36,10 @@ INVALID_CREDENTIALS = ApiError(
     status.HTTP_401_UNAUTHORIZED,
     "Incorrect email or password.",
 )
+
+# POST /auth/logout, and every account-only endpoint (AC-007, AC-008): the session token
+# given has already been signed out, or has reached its expiry time without activity.
+SESSION_EXPIRED = ApiError(
+    status.HTTP_401_UNAUTHORIZED,
+    "Your session has expired. Sign in again.",
+)

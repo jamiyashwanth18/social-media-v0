@@ -1,3 +1,4 @@
+import React from "react";
 import { NavLink, Navigate, Outlet, Route, Routes } from "react-router-dom";
 
 import Signin from "@/screens/Signin";
@@ -6,6 +7,8 @@ import PostDetail from "@/screens/PostDetail";
 import Profile from "@/screens/Profile";
 import Hashtag from "@/screens/Hashtag";
 import PrivacyPolicy from "@/screens/PrivacyPolicy";
+import { api } from "@/api/client";
+import { clearSessionToken, hasSessionToken } from "@/lib/api";
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   [
@@ -15,7 +18,50 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 
 // The screens behind sign-in render inside the side menu. Login and the other
 // screens shown before sign-in render on their own, with no menu around them.
+//
+// AC-007/AC-008: no account-only page renders without a session the server still
+// accepts. With no token at all, the redirect to sign-in is immediate. With a
+// token, /auth/me confirms it is still good before anything behind the menu is
+// shown — a token whose expiry has been reached without activity is rejected the
+// same way, so the user lands back on sign-in and must sign in again.
 function Shell() {
+  const [checked, setChecked] = React.useState(false);
+  const [authorized, setAuthorized] = React.useState(false);
+
+  React.useEffect(() => {
+    let cancelled = false;
+
+    if (!hasSessionToken()) {
+      setAuthorized(false);
+      setChecked(true);
+      return undefined;
+    }
+
+    (async () => {
+      try {
+        const { response } = await api.GET("/auth/me");
+        if (cancelled) return;
+        if (response.status === 401) {
+          clearSessionToken();
+          setAuthorized(false);
+        } else {
+          setAuthorized(true);
+        }
+      } catch {
+        if (!cancelled) setAuthorized(false);
+      } finally {
+        if (!cancelled) setChecked(true);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (!checked) return null;
+  if (!authorized) return <Navigate to="/signin" replace />;
+
   return (
     <div className="flex min-h-screen">
       <aside
