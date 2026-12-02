@@ -7,6 +7,7 @@ import PostDetail from "@/screens/PostDetail";
 import Profile from "@/screens/Profile";
 import Hashtag from "@/screens/Hashtag";
 import PrivacyPolicy from "@/screens/PrivacyPolicy";
+import ConsentBanner from "@/components/ConsentBanner";
 import { api } from "@/api/client";
 import { clearSessionToken, hasSessionToken } from "@/lib/api";
 
@@ -106,19 +107,22 @@ function Shell() {
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/signin" element={<Signin />} />
-      {/* AC-042: reachable from anywhere on the site, signed in or not, so it
+    <>
+      <ConsentBanner />
+      <Routes>
+        <Route path="/signin" element={<Signin />} />
+        {/* AC-042: reachable from anywhere on the site, signed in or not, so it
           renders outside the authenticated Shell rather than behind the
           session check that gates the other screens. */}
-      <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-      <Route element={<Shell />}>
-        <Route path="/home" element={<Home />} />
-        <Route path="/post-detail" element={<PostDetail />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/hashtag" element={<Hashtag />} />
-      </Route>
-      <Route path="*" element={<Navigate to="/signin" replace />} />
-    </Routes>
+        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+        <Route element={<Shell />}>
+          <Route path="/home" element={<Home />} />
+          <Route path="/post-detail" element={<PostDetail />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/hashtag" element={<Hashtag />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/signin" replace />} />
+      </Routes>
+    </>
   );
 }
