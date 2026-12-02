@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import current_user
 from app.database import get_db
-from app.errors import POST_CONTENT_EMPTY, POST_CONTENT_TOO_LONG
+from app.errors import POST_CONTENT_EMPTY, POST_CONTENT_TOO_LONG, POST_NOT_FOUND
 from app.models import Post, PostHashtag, User
 from app.schemas import POST_CONTENT_MAX_LENGTH, PostCreateIn, PostOut
 
@@ -34,6 +34,7 @@ def _extract_hashtags(content: str) -> list[str]:
 
 @router.post(
     "",
+    status_code=201,
     responses={
         POST_CONTENT_EMPTY.status_code: {"description": POST_CONTENT_EMPTY.message},
         POST_CONTENT_TOO_LONG.status_code: {"description": POST_CONTENT_TOO_LONG.message},
@@ -70,6 +71,30 @@ def create_post(
         id=post.id,
         author_id=post.author_id,
         author_username=user.username or "",
+        content=post.content,
+        reply_count=post.reply_count,
+        like_count=post.like_count,
+        repost_count=post.repost_count,
+        created_at=post.created_at,
+    )
+
+
+@router.get(
+    "/{post_id}",
+    responses={POST_NOT_FOUND.status_code: {"description": POST_NOT_FOUND.message}},
+)
+def get_post(
+    post_id: str,
+    session: Annotated[Session, Depends(get_db)],
+) -> PostOut:
+    post = session.get(Post, post_id)
+    if post is None:
+        raise HTTPException(POST_NOT_FOUND.status_code, POST_NOT_FOUND.message)
+    author = session.get(User, post.author_id)
+    return PostOut(
+        id=post.id,
+        author_id=post.author_id,
+        author_username=(author.username if author else None) or "",
         content=post.content,
         reply_count=post.reply_count,
         like_count=post.like_count,

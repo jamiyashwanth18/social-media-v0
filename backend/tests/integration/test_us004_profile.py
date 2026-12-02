@@ -1,11 +1,10 @@
 """US-004.5: Profile endpoints integration tests (AC-009, AC-010) for
 GET /users/{username} and GET /users/{username}/posts, named with their test case IDs.
 
-The test kit gives no endpoint to publish a post and no field to set a display name at
-signup or through PATCH /users/me (which only accepts `bio`). Where a case's
-preconditions need a display name or existing posts, this file makes everything the API
-allows (the account itself, and its bio) and still asserts the case's expected result
-exactly as written; see the task report for what is out of this file's reach.
+The test kit gives no endpoint to publish a post. Where a case's preconditions need
+existing posts, this file makes everything the API allows (the account itself, its
+display name and bio) and still asserts the case's expected result exactly as written;
+see the task report for what is out of this file's reach.
 """
 
 import secrets
@@ -35,7 +34,13 @@ def _signup(client: TestClient, username: str) -> TestClient:
 def test_tc025_profile_and_posts_data_returned_correctly(client: TestClient) -> None:
     signed_in = _signup(client, "mia_dev")
     expect(
-        signed_in.patch("/users/me", json={"bio": "Frontend engineer, coffee addict."}),
+        signed_in.patch(
+            "/users/me",
+            json={
+                "displayName": "Mia Chen",
+                "bio": "Frontend engineer, coffee addict.",
+            },
+        ),
         200,
     )
 

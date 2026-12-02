@@ -39,7 +39,9 @@ def get_profile(username: str, session: Annotated[Session, Depends(get_db)]) -> 
     if user is None:
         raise HTTPException(USER_NOT_FOUND.status_code, USER_NOT_FOUND.message)
     return UserProfileOut(
-        username=user.username or "", display_name=user.username or "", bio=user.bio
+        username=user.username or "",
+        display_name=user.display_name or user.username or "",
+        bio=user.bio,
     )
 
 
@@ -85,7 +87,7 @@ def update_me(
     if body.display_name is not None:
         if len(body.display_name) > DISPLAY_NAME_MAX_LENGTH:
             raise HTTPException(DISPLAY_NAME_TOO_LONG.status_code, DISPLAY_NAME_TOO_LONG.message)
-        user.username = body.display_name
+        user.display_name = body.display_name
     if body.bio is not None:
         if len(body.bio) > BIO_MAX_LENGTH:
             raise HTTPException(BIO_TOO_LONG.status_code, BIO_TOO_LONG.message)
@@ -94,5 +96,7 @@ def update_me(
     session.commit()
     session.refresh(user)
     return UserProfileOut(
-        username=user.username or "", display_name=user.username or "", bio=user.bio
+        username=user.username or "",
+        display_name=user.display_name or user.username or "",
+        bio=user.bio,
     )
