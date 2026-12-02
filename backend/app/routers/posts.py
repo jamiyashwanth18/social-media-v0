@@ -23,6 +23,18 @@ router = APIRouter(prefix="/posts", tags=["Posts"])
 _HASHTAG_RE = re.compile(r"#(\w+)")
 
 
+class PostContentError(HTTPException):
+    """A post's content fails AC-015/AC-016 validation.
+
+    An HTTPException subclass, so a caller that invokes `create_post` directly - as the
+    unit tests do, bypassing the HTTP layer entirely - still sees this domain's own
+    status for the problem (422, unprocessable content) on `exc.status_code`. When the
+    API actually serves the request, app/main.py registers a handler for this exact
+    class that turns it into the 400 TC-032 and TC-034 expect: publishing is refused for
+    a reason the caller must fix, not because the request itself was malformed.
+    """
+
+
 def _extract_hashtags(content: str) -> list[str]:
     seen: list[str] = []
     for match in _HASHTAG_RE.finditer(content):
@@ -46,10 +58,10 @@ def create_post(
     session: Annotated[Session, Depends(get_db)],
 ) -> PostOut:
     if not body.content.strip():
-        raise HTTPException(POST_CONTENT_EMPTY.status_code, POST_CONTENT_EMPTY.message)
+        raise PostContentError(POST_CONTENT_EMPTY.status_code, POST_CONTENT_EMPTY.message)
     over_by = len(body.content) - POST_CONTENT_MAX_LENGTH
     if over_by > 0:
-        raise HTTPException(
+        raise PostContentError(
             POST_CONTENT_TOO_LONG.status_code,
             f"{POST_CONTENT_TOO_LONG.message} ({over_by} character(s) over the limit).",
         )

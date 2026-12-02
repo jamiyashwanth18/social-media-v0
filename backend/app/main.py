@@ -11,13 +11,15 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy import inspect
 
 from app import auth
 from app.database import DATABASE_URL, engine
 from app.routers import explore, feed, logout, posts, signup, users
+from app.routers.posts import PostContentError
 from app.seed import seed_from_env
 
 _ALEMBIC_INI = Path(__file__).resolve().parent.parent / "alembic.ini"
@@ -89,6 +91,16 @@ app.include_router(users.router)
 app.include_router(feed.router)
 app.include_router(explore.router)
 app.include_router(posts.router)
+
+
+@app.exception_handler(PostContentError)
+async def _post_content_error_handler(request: Request, exc: PostContentError) -> JSONResponse:
+    """Serves TC-032/TC-034's 400 for post content that fails validation (AC-015,
+    AC-016). `exc.status_code` itself stays 422 (app/routers/posts.py's
+    `PostContentError`), which is what the unit tests see when they call `create_post`
+    directly and never reach this handler.
+    """
+    return JSONResponse(status_code=400, content={"detail": exc.detail})
 
 
 @app.get("/health")
