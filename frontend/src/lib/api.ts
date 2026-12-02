@@ -4,6 +4,27 @@
 // Where the API lives and who is calling it. The calls themselves go through the
 // generated client in src/api/client.ts (`npm run gen:api`), never through fetch here.
 //
+import { api } from "@/api/client";
+import type { components } from "@/api/schema";
+
+type PostOut = components["schemas"]["PostOut"];
+
+// POST /posts (AC-014, AC-015, AC-016): create a text post. Propagates the server's
+// error message (empty/whitespace or over the character limit) to the caller.
+export async function createPost(content: string): Promise<PostOut> {
+  const { data, error } = await api.POST("/posts", {
+    body: { content },
+  });
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not publish this post.";
+    throw new Error(message);
+  }
+  return data as PostOut;
+}
+//
 // Set at build time: the platform bakes the deployed API URL into the frontend build.
 // The fallback is the local backend so a bare `npm run dev` still points somewhere real.
 export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";

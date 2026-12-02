@@ -1,0 +1,208 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { api } from "@/api/client";
+import Screen from "./Profile";
+
+function mockOwnerProfile() {
+  vi.spyOn(api, "GET").mockImplementation(((path: string) => {
+    if (path === "/users/{username}") {
+      return Promise.resolve({
+        data: {
+          username: "teodora.ilic",
+          displayName: "Teodora Ilić",
+          bio: "Original bio.",
+        },
+        error: undefined,
+        response: { status: 200 } as Response,
+      });
+    }
+    if (path === "/auth/me") {
+      return Promise.resolve({
+        data: { id: "1", email: "teodora@example.com", role: "user", username: "teodora.ilic" },
+        error: undefined,
+        response: { status: 200 } as Response,
+      });
+    }
+    return Promise.resolve({
+      data: [],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+  }) as never);
+}
+
+function mockOtherUserProfile() {
+  vi.spyOn(api, "GET").mockImplementation(((path: string) => {
+    if (path === "/users/{username}") {
+      return Promise.resolve({
+        data: {
+          username: "someone.else",
+          displayName: "Someone Else",
+          bio: "Their bio.",
+        },
+        error: undefined,
+        response: { status: 200 } as Response,
+      });
+    }
+    if (path === "/auth/me") {
+      return Promise.resolve({
+        data: { id: "1", email: "teodora@example.com", role: "user", username: "teodora.ilic" },
+        error: undefined,
+        response: { status: 200 } as Response,
+      });
+    }
+    return Promise.resolve({
+      data: [],
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+  }) as never);
+}
+
+function renderScreen(username: string) {
+  return render(
+    <MemoryRouter initialEntries={[`/profile?username=${username}`]}>
+      <Screen />
+    </MemoryRouter>,
+  );
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("Profile screen", () => {
+  it("[AC-009] shows the username, display name, bio and posts in reverse-chronological order", async () => {
+    vi.spyOn(api, "GET").mockImplementation(((path: string) => {
+      if (path === "/users/{username}") {
+        return Promise.resolve({
+          data: {
+            username: "teodora.ilic",
+            displayName: "Teodora Ilić",
+            bio: "Typesetting, archives and the Belgrade tram network.",
+          },
+          error: undefined,
+          response: { status: 200 } as Response,
+        });
+      }
+      return Promise.resolve({
+        data: [
+          {
+            id: "2",
+            content: "Newest thought",
+            createdAt: "2026-12-02T07:18:00",
+            likeCount: 1,
+            replyCount: 0,
+            repostCount: 0,
+          },
+          {
+            id: "1",
+            content: "Older thought",
+            createdAt: "2026-11-30T15:44:00",
+            likeCount: 2,
+            replyCount: 0,
+            repostCount: 0,
+          },
+        ],
+        error: undefined,
+        response: { status: 200 } as Response,
+      });
+    }) as never);
+
+    renderScreen("teodora.ilic");
+
+    expect(await screen.findByTestId("profile-username")).toHaveTextContent("@teodora.ilic");
+    expect(screen.getByTestId("profile-display-name")).toHaveTextContent("Teodora Ilić");
+    expect(screen.getByTestId("profile-bio")).toHaveTextContent(
+      "Typesetting, archives and the Belgrade tram network.",
+    );
+
+    const posts = screen.getAllByTestId("profile-post");
+    expect(posts).toHaveLength(2);
+    expect(posts[0]).toHaveTextContent("Newest thought");
+    expect(posts[1]).toHaveTextContent("Older thought");
+  });
+
+  it("[AC-010] shows a clear not-found message when the username does not exist", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue({
+      data: undefined,
+      error: undefined,
+      response: { status: 404 } as Response,
+    } as never);
+
+    renderScreen("nobody-here");
+
+    await waitFor(() => {
+      expect(screen.getByTestId("profile-not-found")).toHaveTextContent("User not found");
+    });
+    expect(screen.queryByTestId("profile-username")).not.toBeInTheDocument();
+  });
+
+  it("[AC-011] lets the owner edit display name and bio and save successfully", async () => {
+    mockOwnerProfile();
+    vi.spyOn(api, "PATCH").mockResolvedValue({
+      data: { username: "teodora.ilic", displayName: "Teodora I.", bio: "Updated bio." },
+      error: undefined,
+      response: { status: 200 } as Response,
+    } as never);
+
+    const user = userEvent.setup();
+    renderScreen("teodora.ilic");
+
+    const editButton = await screen.findByTestId("profile-edit-button");
+    await user.click(editButton);
+
+    const nameInput = screen.getByTestId("profile-edit-display-name");
+    const bioInput = screen.getByTestId("profile-edit-bio");
+    await user.clear(nameInput);
+    await user.type(nameInput, "Teodora I.");
+    await user.clear(bioInput);
+    await user.type(bioInput, "Updated bio.");
+
+    await user.click(screen.getByTestId("profile-save-button"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("profile-display-name")).toHaveTextContent("Teodora I.");
+    });
+    expect(screen.getByTestId("profile-bio")).toHaveTextContent("Updated bio.");
+    expect(screen.queryByTestId("profile-edit-form")).not.toBeInTheDocument();
+  });
+
+  it("[AC-012] shows the length-limit message when the bio is too long and keeps the previous values", async () => {
+    mockOwnerProfile();
+    vi.spyOn(api, "PATCH").mockResolvedValue({
+      data: undefined,
+      error: undefined,
+      response: { status: 422 } as Response,
+    } as never);
+
+    const user = userEvent.setup();
+    renderScreen("teodora.ilic");
+
+    const editButton = await screen.findByTestId("profile-edit-button");
+    await user.click(editButton);
+
+    await user.click(screen.getByTestId("profile-save-button"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("profile-bio-error")).toHaveTextContent(
+        "Bio must be 160 characters or fewer",
+      );
+    });
+    expect(screen.getByTestId("profile-bio")).toHaveTextContent("Original bio.");
+    expect(screen.getByTestId("profile-display-name")).toHaveTextContent("Teodora Ilić");
+  });
+
+  it("[AC-013] offers no edit controls when viewing another user's profile", async () => {
+    mockOtherUserProfile();
+
+    renderScreen("someone.else");
+
+    expect(await screen.findByTestId("profile-username")).toHaveTextContent("@someone.else");
+    expect(screen.queryByTestId("profile-edit-button")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("profile-edit-form")).not.toBeInTheDocument();
+  });
+});

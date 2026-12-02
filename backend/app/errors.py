@@ -43,3 +43,39 @@ SESSION_EXPIRED = ApiError(
     status.HTTP_401_UNAUTHORIZED,
     "Your session has expired. Sign in again.",
 )
+
+# GET /users/{username}, GET /users/{username}/posts (AC-010): no account has this username.
+USER_NOT_FOUND = ApiError(
+    status.HTTP_404_NOT_FOUND,
+    "This profile does not exist.",
+)
+
+# PATCH /users/me (AC-012): the display name given is longer than the allowed length.
+DISPLAY_NAME_TOO_LONG = ApiError(
+    status.HTTP_422_UNPROCESSABLE_ENTITY,
+    "Display name is too long.",
+)
+
+# PATCH /users/me (AC-012): the bio given is longer than the allowed length.
+BIO_TOO_LONG = ApiError(
+    status.HTTP_422_UNPROCESSABLE_ENTITY,
+    "Bio is too long.",
+)
+
+# POST /posts (AC-016): the post text is empty or only whitespace.
+POST_CONTENT_EMPTY = ApiError(
+    status.HTTP_400_BAD_REQUEST,
+    "Post text cannot be empty.",
+)
+
+# POST /posts (AC-015): the post text exceeds the ~500-character limit.
+POST_CONTENT_TOO_LONG = ApiError(
+    status.HTTP_400_BAD_REQUEST,
+    "Post text is over the character limit.",
+)
+
+# GET /posts/{id}: no post has this id.
+POST_NOT_FOUND = ApiError(
+    status.HTTP_404_NOT_FOUND,
+    "This post does not exist.",
+)

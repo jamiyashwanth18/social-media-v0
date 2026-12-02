@@ -12,41 +12,91 @@ revoked or expired token is refused before this body ever runs.
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api_model import ApiModel
 from app.auth import current_user, find_user_by_username
 from app.database import get_db
-from app.models import User
+from app.errors import BIO_TOO_LONG, DISPLAY_NAME_TOO_LONG, USER_NOT_FOUND
+from app.models import Post, User
+from app.schemas import (
+    BIO_MAX_LENGTH,
+    DISPLAY_NAME_MAX_LENGTH,
+    PostOut,
+    UserProfileOut,
+    UserUpdateIn,
+)
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
 
-class PublicProfile(ApiModel):
-    username: str
-    bio: str | None = None
-
-
-class UpdateProfileRequest(ApiModel):
-    bio: str | None = None
-
-
-@router.get("/{username}")
-def get_profile(username: str, session: Annotated[Session, Depends(get_db)]) -> PublicProfile:
+@router.get(
+    "/{username}", responses={USER_NOT_FOUND.status_code: {"description": USER_NOT_FOUND.message}}
+)
+def get_profile(username: str, session: Annotated[Session, Depends(get_db)]) -> UserProfileOut:
     user = find_user_by_username(session, username)
     if user is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "This profile does not exist.")
-    return PublicProfile(username=user.username or "", bio=user.bio)
+        raise HTTPException(USER_NOT_FOUND.status_code, USER_NOT_FOUND.message)
+    return UserProfileOut(
+        username=user.username or "",
+        display_name=user.display_name or user.username or "",
+        bio=user.bio,
+    )
 
 
-@router.patch("/me")
+def _to_post_out(post: Post, author_username: str) -> PostOut:
+    return PostOut(
+        id=post.id,
+        author_id=post.author_id,
+        author_username=author_username,
+        content=post.content,
+        reply_count=post.reply_count,
+        like_count=post.like_count,
+        repost_count=post.repost_count,
+        created_at=post.created_at,
+    )
+
+
+@router.get(
+    "/{username}/posts",
+    responses={USER_NOT_FOUND.status_code: {"description": USER_NOT_FOUND.message}},
+)
+def get_user_posts(username: str, session: Annotated[Session, Depends(get_db)]) -> list[PostOut]:
+    user = find_user_by_username(session, username)
+    if user is None:
+        raise HTTPException(USER_NOT_FOUND.status_code, USER_NOT_FOUND.message)
+    posts = session.scalars(
+        select(Post).where(Post.author_id == user.id).order_by(Post.created_at.desc())
+    ).all()
+    return [_to_post_out(post, user.username or "") for post in posts]
+
+
+@router.patch(
+    "/me",
+    responses={
+        DISPLAY_NAME_TOO_LONG.status_code: {"description": DISPLAY_NAME_TOO_LONG.message},
+        BIO_TOO_LONG.status_code: {"description": BIO_TOO_LONG.message},
+    },
+)
 def update_me(
-    body: UpdateProfileRequest,
+    body: UserUpdateIn,
     user: Annotated[User, Depends(current_user)],
     session: Annotated[Session, Depends(get_db)],
-) -> PublicProfile:
+) -> UserProfileOut:
+    if body.display_name is not None:
+        if len(body.display_name) > DISPLAY_NAME_MAX_LENGTH:
+            raise HTTPException(DISPLAY_NAME_TOO_LONG.status_code, DISPLAY_NAME_TOO_LONG.message)
+        user.display_name = body.display_name
     if body.bio is not None:
+        if len(body.bio) > BIO_MAX_LENGTH:
+            raise HTTPException(BIO_TOO_LONG.status_code, BIO_TOO_LONG.message)
         user.bio = body.bio
+    session.add(user)
     session.commit()
-    return PublicProfile(username=user.username or "", bio=user.bio)
+    session.refresh(user)
+    return UserProfileOut(
+        username=user.username or "",
+        display_name=user.display_name or user.username or "",
+        bio=user.bio,
+    )
