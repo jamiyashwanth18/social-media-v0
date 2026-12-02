@@ -94,6 +94,8 @@ function Shell() {
             {"Privacy policy"}
           </NavLink>
         </nav>
+        {/* AC-042: this link also works outside the Shell, since the route
+            is public and does not depend on this sidebar being mounted. */}
       </aside>
       <main className="flex-1 overflow-auto">
         <Outlet />
@@ -106,12 +108,15 @@ export default function App() {
   return (
     <Routes>
       <Route path="/signin" element={<Signin />} />
+      {/* AC-042: reachable from anywhere on the site, signed in or not, so it
+          renders outside the authenticated Shell rather than behind the
+          session check that gates the other screens. */}
+      <Route path="/privacy-policy" element={<PrivacyPolicy />} />
       <Route element={<Shell />}>
         <Route path="/home" element={<Home />} />
         <Route path="/post-detail" element={<PostDetail />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/hashtag" element={<Hashtag />} />
-        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
       </Route>
       <Route path="*" element={<Navigate to="/signin" replace />} />
     </Routes>
