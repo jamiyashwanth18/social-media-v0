@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { api } from "@/api/client";
 import { deletePost, editPost } from "@/lib/api";
 import { Button, Input, Label, Textarea } from "@/lib/ui";
+import { PostCard } from "@/components/PostCard";
 
 type ProfileData = {
   username: string;
@@ -264,6 +265,22 @@ export default function Screen() {
               <>
                 <span data-testid="profile-post-content">{post.content}</span>
                 {post.edited ? <span data-testid="profile-post-edited">{"Edited"}</span> : null}
+                <PostCard
+                  post={{
+                    id: post.id,
+                    author: {
+                      id: post.authorId ?? null,
+                      username: profile.username,
+                      displayName: profile.displayName,
+                    },
+                    content: post.content,
+                    createdAt: post.createdAt,
+                    likeCount: post.likeCount,
+                    replyCount: post.replyCount,
+                    edited: post.edited,
+                  }}
+                  currentUserId={currentUserId}
+                />
                 {currentUserId != null && post.authorId === currentUserId ? (
                   <>
                     <Button

@@ -5,15 +5,13 @@ import { useSearchParams } from "react-router-dom";
 
 import * as UI from "@/lib/ui";
 import { brand } from "@/lib/brand";
-import { useNavigate } from "@/lib/navigate";
 import { getHashtagPosts } from "@/lib/api";
-import { PostText } from "@/lib/postText";
+import { PostCard } from "@/components/PostCard";
 
-const { Avatar, Empty } = UI;
+const { Empty } = UI;
 
 export default function Screen() {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const tag = (searchParams.get("tag") || "").trim();
 
   const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
@@ -24,6 +22,9 @@ export default function Screen() {
       author_username: string;
       content: string;
       created_at: string;
+      like_count?: number;
+      reply_count?: number;
+      edited?: boolean;
     }>
   >([]);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
@@ -85,20 +86,17 @@ export default function Screen() {
         <ul className="mt-6 divide-y" style={{ borderColor: ink }} data-testid="hashtag-posts">
           {posts.map((post) => (
             <li key={post.id} className="py-4">
-              <div className="flex items-center gap-2">
-                <Avatar name={post.author_username} className="h-8 w-8" />
-                <button
-                  type="button"
-                  onClick={() => navigate("profile")}
-                  className="font-semibold underline underline-offset-2"
-                  style={{ color: ink }}
-                >
-                  @{post.author_username}
-                </button>
-              </div>
-              <p className="mt-2 max-w-[68ch] text-[15px] leading-[1.55]" style={{ color: ink }}>
-                <PostText text={post.content} />
-              </p>
+              <PostCard
+                post={{
+                  id: post.id,
+                  author: { id: post.author_id, username: post.author_username },
+                  content: post.content,
+                  createdAt: post.created_at,
+                  likeCount: post.like_count ?? 0,
+                  replyCount: post.reply_count ?? 0,
+                  edited: post.edited,
+                }}
+              />
             </li>
           ))}
         </ul>

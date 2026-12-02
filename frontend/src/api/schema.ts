@@ -133,6 +133,23 @@ export interface paths {
         patch: operations["update_me_users_me_patch"];
         trace?: never;
     };
+    "/feed/following": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Following Feed */
+        get: operations["following_feed_feed_following_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/feed/explore": {
         parameters: {
             query?: never;
@@ -148,23 +165,6 @@ export interface paths {
          *     already gone from this query without any extra filter.
          */
         get: operations["explore_feed_feed_explore_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/feed/following": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Following Feed */
-        get: operations["following_feed_feed_following_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -643,26 +643,6 @@ export interface operations {
             };
         };
     };
-    explore_feed_feed_explore_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExploreFeedOut"];
-                };
-            };
-        };
-    };
     following_feed_feed_following_get: {
         parameters: {
             query?: never;
@@ -679,6 +659,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": Record<string, never>[];
+                };
+            };
+        };
+    };
+    explore_feed_feed_explore_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExploreFeedOut"];
                 };
             };
         };

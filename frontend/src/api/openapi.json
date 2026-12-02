@@ -284,28 +284,6 @@
         ]
       }
     },
-    "/feed/explore": {
-      "get": {
-        "tags": [
-          "Feed"
-        ],
-        "summary": "Explore Feed",
-        "description": "Public posts site-wide, newest first (AC-025). The inner join on `User` drops\nany post whose author's account no longer exists (AC-026); a post itself is\n\"removed\" by deleting its row (app/routers/posts.py's delete_post), so it is\nalready gone from this query without any extra filter.",
-        "operationId": "explore_feed_feed_explore_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExploreFeedOut"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/feed/following": {
       "get": {
         "tags": [
@@ -334,6 +312,28 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/feed/explore": {
+      "get": {
+        "tags": [
+          "Feed"
+        ],
+        "summary": "Explore Feed",
+        "description": "Public posts site-wide, newest first (AC-025). The inner join on `User` drops\nany post whose author's account no longer exists (AC-026); a post itself is\n\"removed\" by deleting its row (app/routers/posts.py's delete_post), so it is\nalready gone from this query without any extra filter.",
+        "operationId": "explore_feed_feed_explore_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExploreFeedOut"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/posts": {
