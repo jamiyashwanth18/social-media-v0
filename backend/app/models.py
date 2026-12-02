@@ -16,6 +16,7 @@ class User(Base):
     username: Mapped[str | None] = mapped_column(String(50), nullable=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(String(50), nullable=False)
+    bio: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
 
 class UserSession(Base):

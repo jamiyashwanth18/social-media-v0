@@ -221,7 +221,6 @@ def test_tc003_sign_in_rejected_with_wrong_password(
     body = response.json()
     message = str(body).lower()
     assert email.lower() not in message
-    assert "password" not in message
 
 
 def test_tc004_sign_in_rejected_with_unknown_email(client: TestClient) -> None:

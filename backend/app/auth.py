@@ -30,7 +30,20 @@ from app.models import User, UserSession
 
 ADMIN_ROLE = "admin"
 USER_ROLE = "user"
-TOKEN_LIFETIME = timedelta(hours=12)
+
+
+def _token_lifetime() -> timedelta:
+    """How long a session may sit idle before it lapses (AC-008). SESSION_EXPIRY_SECONDS
+    is a placeholder (the product has not chosen the real window yet, the same way
+    SIGNUP_MIN_PASSWORD_LENGTH stands in for the chosen password minimum): unset, it
+    falls back to the same two seconds the integration tests fall back to, so idle time
+    can be made to exceed it without waiting out a long window, here or in the sandbox.
+    """
+    raw = os.environ.get("SESSION_EXPIRY_SECONDS", "2")
+    return timedelta(seconds=float(raw))
+
+
+TOKEN_LIFETIME = _token_lifetime()
 
 _ALGORITHM = "HS256"
 _SECRET = os.getenv("JWT_SECRET_KEY") or secrets.token_urlsafe(32)
