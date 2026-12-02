@@ -17,7 +17,8 @@ from sqlalchemy.orm import Session
 from app.auth import hash_password
 from app.database import Base
 from app.models import Post, User
-from app.routers.users import get_profile, get_user_posts
+from app.routers.users import get_profile, get_user_posts, update_me
+from app.schemas import UserUpdateIn
 
 
 @pytest.fixture
@@ -95,3 +96,43 @@ def test_ac010_posts_of_unknown_username_is_not_found(session: Session) -> None:
         get_user_posts("ghost", session)
 
     assert excinfo.value.status_code == 404
+
+
+def test_ac011_updates_display_name_and_bio(session: Session) -> None:
+    user = _make_user(session, "carol", bio="Old bio.")
+
+    response = update_me(UserUpdateIn(display_name="Carol New", bio="New bio."), user, session)
+
+    assert response.display_name == "Carol New"
+    assert response.bio == "New bio."
+    assert user.username == "Carol New"
+    assert user.bio == "New bio."
+
+
+def test_ac011_updates_only_the_given_field(session: Session) -> None:
+    user = _make_user(session, "dave", bio="Keep me.")
+
+    response = update_me(UserUpdateIn(display_name="Dave New"), user, session)
+
+    assert response.display_name == "Dave New"
+    assert response.bio == "Keep me."
+
+
+def test_ac012_rejects_a_bio_longer_than_the_allowed_length(session: Session) -> None:
+    with pytest.raises(Exception):  # noqa: B017 - pydantic's ValidationError
+        UserUpdateIn(bio="x" * 161)
+
+
+def test_ac012_rejects_a_display_name_longer_than_the_allowed_length(session: Session) -> None:
+    with pytest.raises(Exception):  # noqa: B017 - pydantic's ValidationError
+        UserUpdateIn(display_name="x" * 51)
+
+
+def test_ac013_update_always_targets_only_the_authenticated_users_row(session: Session) -> None:
+    user = _make_user(session, "erin", bio="Erin's bio.")
+    other = _make_user(session, "frank", bio="Frank's bio.")
+
+    update_me(UserUpdateIn(display_name="Erin New"), user, session)
+
+    assert other.username == "frank"
+    assert other.bio == "Frank's bio."

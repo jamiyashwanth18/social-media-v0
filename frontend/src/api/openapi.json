@@ -256,7 +256,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateProfileRequest"
+                "$ref": "#/components/schemas/UserUpdateIn"
               }
             }
           },
@@ -268,20 +268,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PublicProfile"
+                  "$ref": "#/components/schemas/UserProfileOut"
                 }
               }
             }
           },
           "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
+            "description": "Bio is too long."
           }
         },
         "security": [
@@ -476,30 +469,6 @@
         "title": "PostOut",
         "description": "One row of GET /users/{username}/posts (AC-009): a post with its counts."
       },
-      "PublicProfile": {
-        "properties": {
-          "username": {
-            "type": "string",
-            "title": "Username"
-          },
-          "bio": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Bio"
-          }
-        },
-        "type": "object",
-        "required": [
-          "username"
-        ],
-        "title": "PublicProfile"
-      },
       "SignupRequest": {
         "properties": {
           "email": {
@@ -526,23 +495,6 @@
         ],
         "title": "SignupRequest",
         "description": "POST /auth/signup body (AC-001, AC-002, AC-003)."
-      },
-      "UpdateProfileRequest": {
-        "properties": {
-          "bio": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Bio"
-          }
-        },
-        "type": "object",
-        "title": "UpdateProfileRequest"
       },
       "UserProfileOut": {
         "properties": {
@@ -573,6 +525,37 @@
         ],
         "title": "UserProfileOut",
         "description": "GET /users/{username} body (AC-009): the public profile."
+      },
+      "UserUpdateIn": {
+        "properties": {
+          "displayName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Displayname"
+          },
+          "bio": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bio"
+          }
+        },
+        "type": "object",
+        "title": "UserUpdateIn",
+        "description": "PATCH /users/me body (AC-011, AC-012): fields are optional, only those given change."
       },
       "ValidationError": {
         "properties": {

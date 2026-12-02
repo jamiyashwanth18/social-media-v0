@@ -16,23 +16,19 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api_model import ApiModel
 from app.auth import current_user, find_user_by_username
 from app.database import get_db
-from app.errors import USER_NOT_FOUND
+from app.errors import BIO_TOO_LONG, DISPLAY_NAME_TOO_LONG, USER_NOT_FOUND
 from app.models import Post, User
-from app.schemas import PostOut, UserProfileOut
+from app.schemas import (
+    BIO_MAX_LENGTH,
+    DISPLAY_NAME_MAX_LENGTH,
+    PostOut,
+    UserProfileOut,
+    UserUpdateIn,
+)
 
 router = APIRouter(prefix="/users", tags=["Users"])
-
-
-class PublicProfile(ApiModel):
-    username: str
-    bio: str | None = None
-
-
-class UpdateProfileRequest(ApiModel):
-    bio: str | None = None
 
 
 @router.get(
@@ -74,13 +70,29 @@ def get_user_posts(username: str, session: Annotated[Session, Depends(get_db)]) 
     return [_to_post_out(post, user.username or "") for post in posts]
 
 
-@router.patch("/me")
+@router.patch(
+    "/me",
+    responses={
+        DISPLAY_NAME_TOO_LONG.status_code: {"description": DISPLAY_NAME_TOO_LONG.message},
+        BIO_TOO_LONG.status_code: {"description": BIO_TOO_LONG.message},
+    },
+)
 def update_me(
-    body: UpdateProfileRequest,
+    body: UserUpdateIn,
     user: Annotated[User, Depends(current_user)],
     session: Annotated[Session, Depends(get_db)],
-) -> PublicProfile:
+) -> UserProfileOut:
+    if body.display_name is not None:
+        if len(body.display_name) > DISPLAY_NAME_MAX_LENGTH:
+            raise HTTPException(DISPLAY_NAME_TOO_LONG.status_code, DISPLAY_NAME_TOO_LONG.message)
+        user.username = body.display_name
     if body.bio is not None:
+        if len(body.bio) > BIO_MAX_LENGTH:
+            raise HTTPException(BIO_TOO_LONG.status_code, BIO_TOO_LONG.message)
         user.bio = body.bio
+    session.add(user)
     session.commit()
-    return PublicProfile(username=user.username or "", bio=user.bio)
+    session.refresh(user)
+    return UserProfileOut(
+        username=user.username or "", display_name=user.username or "", bio=user.bio
+    )

@@ -49,3 +49,15 @@ USER_NOT_FOUND = ApiError(
     status.HTTP_404_NOT_FOUND,
     "This profile does not exist.",
 )
+
+# PATCH /users/me (AC-012): the display name given is longer than the allowed length.
+DISPLAY_NAME_TOO_LONG = ApiError(
+    status.HTTP_422_UNPROCESSABLE_ENTITY,
+    "Display name is too long.",
+)
+
+# PATCH /users/me (AC-012): the bio given is longer than the allowed length.
+BIO_TOO_LONG = ApiError(
+    status.HTTP_422_UNPROCESSABLE_ENTITY,
+    "Bio is too long.",
+)

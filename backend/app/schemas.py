@@ -62,6 +62,17 @@ class UserProfileOut(ApiModel):
     bio: str | None = None
 
 
+DISPLAY_NAME_MAX_LENGTH = 50
+BIO_MAX_LENGTH = 160
+
+
+class UserUpdateIn(ApiModel):
+    """PATCH /users/me body (AC-011, AC-012): fields are optional, only those given change."""
+
+    display_name: str | None = Field(default=None, max_length=DISPLAY_NAME_MAX_LENGTH)
+    bio: str | None = Field(default=None, max_length=BIO_MAX_LENGTH)
+
+
 class PostOut(ApiModel):
     """One row of GET /users/{username}/posts (AC-009): a post with its counts."""
 

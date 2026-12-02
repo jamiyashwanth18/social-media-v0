@@ -236,13 +236,6 @@ export interface components {
              */
             createdAt: string;
         };
-        /** PublicProfile */
-        PublicProfile: {
-            /** Username */
-            username: string;
-            /** Bio */
-            bio?: string | null;
-        };
         /**
          * SignupRequest
          * @description POST /auth/signup body (AC-001, AC-002, AC-003).
@@ -255,11 +248,6 @@ export interface components {
             /** Password */
             password: string;
         };
-        /** UpdateProfileRequest */
-        UpdateProfileRequest: {
-            /** Bio */
-            bio?: string | null;
-        };
         /**
          * UserProfileOut
          * @description GET /users/{username} body (AC-009): the public profile.
@@ -269,6 +257,16 @@ export interface components {
             username: string;
             /** Displayname */
             displayName: string;
+            /** Bio */
+            bio?: string | null;
+        };
+        /**
+         * UserUpdateIn
+         * @description PATCH /users/me body (AC-011, AC-012): fields are optional, only those given change.
+         */
+        UserUpdateIn: {
+            /** Displayname */
+            displayName?: string | null;
             /** Bio */
             bio?: string | null;
         };
@@ -502,7 +500,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateProfileRequest"];
+                "application/json": components["schemas"]["UserUpdateIn"];
             };
         };
         responses: {
@@ -512,17 +510,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PublicProfile"];
+                    "application/json": components["schemas"]["UserProfileOut"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Bio is too long. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
+                content?: never;
             };
         };
     };
