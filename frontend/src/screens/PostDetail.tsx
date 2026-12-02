@@ -96,8 +96,6 @@ const CLOCK = [
 
 const SYNC_CLOCK = ["14:02", "14:16", "14:33", "14:47"];
 
-const TOKEN = /(https?:\/\/[^\s]+|@[A-Za-z0-9._]+|#[A-Za-z0-9_]+)/g;
-
 const withAlpha = (hex, alpha) => {
   const h = String(hex).replace("#", "");
   const full =

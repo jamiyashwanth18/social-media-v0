@@ -11,8 +11,8 @@ from tests.api_checks import expect
 
 
 def test_tc047_feed_loads_with_no_consent_choice_recorded(client: TestClient) -> None:
-    posts = expect(client.get("/feed/explore"), 200)
-    assert isinstance(posts, list)
+    body = expect(client.get("/feed/explore"), 200)
+    assert isinstance(body["posts"], list)
 
 
 def test_tc051_feed_loads_unchanged_once_a_consent_choice_is_recorded(
@@ -21,7 +21,7 @@ def test_tc051_feed_loads_unchanged_once_a_consent_choice_is_recorded(
     client.cookies.set("consent", "accepted")
 
     first = expect(client.get("/feed/explore"), 200)
-    assert isinstance(first, list)
+    assert isinstance(first["posts"], list)
 
     second = expect(client.get("/feed/explore"), 200)
-    assert isinstance(second, list)
+    assert isinstance(second["posts"], list)

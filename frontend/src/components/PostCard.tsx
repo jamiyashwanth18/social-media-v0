@@ -37,7 +37,12 @@ function formatTimestamp(value: string): string {
   return date.toLocaleString();
 }
 
-export function PostCard({ post, currentUserId, onEdit, onDelete }: PostCardProps): JSX.Element {
+export function PostCard({
+  post,
+  currentUserId,
+  onEdit,
+  onDelete,
+}: PostCardProps): React.ReactElement {
   const isOwner = Boolean(currentUserId) && post.author.id === currentUserId;
   const displayName = post.author.displayName || post.author.username;
 

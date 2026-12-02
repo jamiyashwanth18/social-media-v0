@@ -43,7 +43,7 @@ def test_tc052_author_deletes_own_post_successfully(client: TestClient) -> None:
     assert post_id not in values(profile_posts, "id")
 
     explore_feed = expect(client.get("/feed/explore"), 200)
-    assert post_id not in values(explore_feed, "id")
+    assert post_id not in values(explore_feed["posts"], "id")
 
 
 def test_tc054_non_author_cannot_delete_another_users_post(client: TestClient) -> None:

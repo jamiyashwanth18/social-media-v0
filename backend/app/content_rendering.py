@@ -35,16 +35,16 @@ def render_content(content: str, session: Session) -> str:
     last_end = 0
     for match in _TOKEN_RE.finditer(content):
         start, end = match.span()
-        pieces.append(html.escape(content[last_end:start]))
+        pieces.append(html.escape(content[last_end:start], quote=False))
         url, username = match.group(1), match.group(2)
         if url:
             safe_url = html.escape(url, quote=True)
             pieces.append(f'<a href="{safe_url}">{safe_url}</a>')
         elif username in existing:
-            safe_username = html.escape(username)
+            safe_username = html.escape(username, quote=False)
             pieces.append(f'<a href="/users/{safe_username}">@{safe_username}</a>')
         else:
-            pieces.append(html.escape(match.group(0)))
+            pieces.append(html.escape(match.group(0), quote=False))
         last_end = end
-    pieces.append(html.escape(content[last_end:]))
+    pieces.append(html.escape(content[last_end:], quote=False))
     return "".join(pieces)

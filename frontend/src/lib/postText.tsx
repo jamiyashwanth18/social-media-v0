@@ -8,7 +8,7 @@ import { toPath } from "@/lib/navigate";
 
 const TOKEN = /(https?:\/\/[^\s]+|@[A-Za-z0-9_.]+|#[A-Za-z0-9_]+)/g;
 
-export function PostText({ text }: { text: string }): JSX.Element {
+export function PostText({ text }: { text: string }): React.ReactElement {
   const navigate = useRouterNavigate();
   const parts = String(text ?? "").split(TOKEN);
 
