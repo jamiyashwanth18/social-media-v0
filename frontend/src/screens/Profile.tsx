@@ -2,7 +2,7 @@ import React from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { api } from "@/api/client";
-import { editPost } from "@/lib/api";
+import { deletePost, editPost } from "@/lib/api";
 import { Button, Input, Label, Textarea } from "@/lib/ui";
 
 type ProfileData = {
@@ -13,6 +13,7 @@ type ProfileData = {
 
 type PostData = {
   id: string;
+  authorId?: string;
   content: string;
   createdAt: string;
   likeCount: number;
@@ -42,6 +43,10 @@ export default function Screen() {
   const [editingPostId, setEditingPostId] = React.useState<string | null>(null);
   const [postDraft, setPostDraft] = React.useState("");
   const [postSaving, setPostSaving] = React.useState(false);
+
+  const [deletingPostId, setDeletingPostId] = React.useState<string | null>(null);
+  const [confirmingDeletePostId, setConfirmingDeletePostId] = React.useState<string | null>(null);
+  const [currentUserId, setCurrentUserId] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -75,8 +80,9 @@ export default function Screen() {
 
       const meResult = await api.GET("/auth/me");
       if (cancelled) return;
-      const me = meResult.data as unknown as { username?: string } | undefined;
+      const me = meResult.data as unknown as { id?: string; username?: string } | undefined;
       setIsOwner(Boolean(me?.username) && me?.username === profileResult.data.username);
+      setCurrentUserId(me?.id ?? null);
 
       const postsResult = await api.GET("/users/{username}/posts", {
         params: { path: { username } },
@@ -115,6 +121,25 @@ export default function Screen() {
   function cancelPostEdit() {
     setEditingPostId(null);
     setPostDraft("");
+  }
+
+  function confirmDeletePost(postId: string) {
+    setConfirmingDeletePostId(postId);
+  }
+
+  function cancelDeletePost() {
+    setConfirmingDeletePostId(null);
+  }
+
+  async function performDeletePost(postId: string) {
+    setDeletingPostId(postId);
+    try {
+      await deletePost(postId);
+      setPosts((current) => current.filter((post) => post.id !== postId));
+      setConfirmingDeletePostId(null);
+    } finally {
+      setDeletingPostId(null);
+    }
   }
 
   async function savePostEdit(postId: string) {
@@ -239,14 +264,40 @@ export default function Screen() {
               <>
                 <span data-testid="profile-post-content">{post.content}</span>
                 {post.edited ? <span data-testid="profile-post-edited">{"Edited"}</span> : null}
-                {isOwner ? (
-                  <Button
-                    type="button"
-                    data-testid="profile-post-edit-button"
-                    onClick={() => openPostEdit(post)}
-                  >
-                    {"Edit"}
-                  </Button>
+                {currentUserId != null && post.authorId === currentUserId ? (
+                  <>
+                    <Button
+                      type="button"
+                      data-testid="profile-post-edit-button"
+                      onClick={() => openPostEdit(post)}
+                    >
+                      {"Edit"}
+                    </Button>
+                    {confirmingDeletePostId === post.id ? (
+                      <div data-testid="profile-post-delete-confirm">
+                        <span>{"Delete this post? This can't be undone."}</span>
+                        <Button
+                          type="button"
+                          data-testid="profile-post-delete-confirm-button"
+                          onClick={() => void performDeletePost(post.id)}
+                          disabled={deletingPostId === post.id}
+                        >
+                          {"Confirm delete"}
+                        </Button>
+                        <Button type="button" variant="secondary" onClick={cancelDeletePost}>
+                          {"Cancel"}
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        type="button"
+                        data-testid="profile-post-delete-button"
+                        onClick={() => confirmDeletePost(post.id)}
+                      >
+                        {"Delete"}
+                      </Button>
+                    )}
+                  </>
                 ) : null}
               </>
             )}

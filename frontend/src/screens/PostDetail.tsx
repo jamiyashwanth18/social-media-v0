@@ -7,7 +7,7 @@ import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 import { api } from "@/api/client";
-import { editPost } from "@/lib/api";
+import { deletePost, editPost } from "@/lib/api";
 
 const { Button, Textarea, Label, Badge, Table, THead, TBody, TR, TH, TD, Avatar, Empty } = UI;
 
@@ -192,6 +192,8 @@ export default function Screen() {
 
   const [confirmPost, setConfirmPost] = React.useState(false);
   const [confirmReply, setConfirmReply] = React.useState(null);
+  const [deleting, setDeleting] = React.useState(false);
+  const [deleteError, setDeleteError] = React.useState(null);
 
   const [status, setStatus] = React.useState("");
   const [syncAt, setSyncAt] = React.useState(SYNC_CLOCK[0]);
@@ -1103,6 +1105,11 @@ export default function Screen() {
               replies disappear from your profile, the explore feed and every following feed. There
               is no undo and no copy kept.
             </p>
+            {deleteError && (
+              <p role="alert" className="mt-3 text-[13px]" style={{ color: accent }}>
+                {deleteError}
+              </p>
+            )}
             <div className="mt-6 flex flex-wrap justify-end gap-3">
               <button
                 type="button"
@@ -1116,16 +1123,28 @@ export default function Screen() {
               </button>
               <button
                 type="button"
+                data-testid="post-delete-confirm"
+                disabled={deleting}
                 onClick={() => {
-                  setConfirmPost(false);
-                  setDeleted(true);
-                  setStatus("Post deleted.");
+                  setDeleting(true);
+                  setDeleteError(null);
+                  deletePost(post.id)
+                    .then(() => {
+                      setDeleting(false);
+                      setConfirmPost(false);
+                      setDeleted(true);
+                      setStatus("Post deleted.");
+                    })
+                    .catch(() => {
+                      setDeleting(false);
+                      setDeleteError("Could not delete this post. Try again.");
+                    });
                 }}
                 className={btnBase + " ob-solid h-10 px-4"}
                 style={{ ...solidStyle, backgroundColor: accent, border: `2px solid ${accent}` }}
               >
                 <Trash aria-hidden="true" className="h-4 w-4" />
-                Delete post
+                {deleting ? "Deleting…" : "Delete post"}
               </button>
             </div>
           </div>

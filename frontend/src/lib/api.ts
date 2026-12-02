@@ -42,6 +42,21 @@ export async function editPost(id: string, text: string): Promise<PostOut> {
   return data as PostOut;
 }
 
+// DELETE /posts/{id} (AC-020, AC-021, NFR-004): author-only delete of a post. Removes
+// it from the author's profile and all feeds.
+export async function deletePost(id: string): Promise<void> {
+  const { error } = await api.DELETE("/posts/{post_id}", {
+    params: { path: { post_id: id } },
+  });
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not delete this post.";
+    throw new Error(message);
+  }
+}
+
 // Set at build time: the platform bakes the deployed API URL into the frontend build.
 // The fallback is the local backend so a bare `npm run dev` still points somewhere real.
 export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";

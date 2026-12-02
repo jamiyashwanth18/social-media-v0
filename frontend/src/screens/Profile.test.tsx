@@ -265,6 +265,7 @@ describe("Profile screen", () => {
         data: [
           {
             id: "9",
+            authorId: "1",
             content: "Original thought",
             createdAt: "2026-12-02T07:18:00",
             likeCount: 0,
@@ -308,5 +309,101 @@ describe("Profile screen", () => {
       expect(screen.getByTestId("profile-post-content")).toHaveTextContent("Edited thought");
     });
     expect(screen.getByTestId("profile-post-edited")).toHaveTextContent("Edited");
+  });
+
+  it("[AC-020] lets the author delete their own post after confirming, removing it from the list", async () => {
+    vi.spyOn(api, "GET").mockImplementation(((path: string) => {
+      if (path === "/users/{username}") {
+        return Promise.resolve({
+          data: { username: "teodora.ilic", displayName: "Teodora Ilić", bio: "Original bio." },
+          error: undefined,
+          response: { status: 200 } as Response,
+        });
+      }
+      if (path === "/auth/me") {
+        return Promise.resolve({
+          data: { id: "1", email: "teodora@example.com", role: "user", username: "teodora.ilic" },
+          error: undefined,
+          response: { status: 200 } as Response,
+        });
+      }
+      return Promise.resolve({
+        data: [
+          {
+            id: "9",
+            authorId: "1",
+            content: "A thought to delete",
+            createdAt: "2026-12-02T07:18:00",
+            likeCount: 0,
+            replyCount: 0,
+            repostCount: 0,
+          },
+        ],
+        error: undefined,
+        response: { status: 200 } as Response,
+      });
+    }) as never);
+    vi.spyOn(api, "DELETE").mockResolvedValue({
+      data: undefined,
+      error: undefined,
+      response: { status: 204 } as Response,
+    } as never);
+
+    const user = userEvent.setup();
+    renderScreen("teodora.ilic");
+
+    expect(await screen.findByTestId("profile-post")).toHaveTextContent("A thought to delete");
+
+    await user.click(screen.getByTestId("profile-post-delete-button"));
+    expect(screen.getByTestId("profile-post-delete-confirm")).toBeInTheDocument();
+
+    await user.click(screen.getByTestId("profile-post-delete-confirm-button"));
+
+    await waitFor(() => {
+      expect(screen.queryByTestId("profile-post")).not.toBeInTheDocument();
+    });
+    expect(api.DELETE).toHaveBeenCalledWith(
+      "/posts/{post_id}",
+      expect.objectContaining({ params: { path: { post_id: "9" } } }),
+    );
+  });
+
+  it("[AC-021] offers no delete control when viewing a post authored by someone else", async () => {
+    vi.spyOn(api, "GET").mockImplementation(((path: string) => {
+      if (path === "/users/{username}") {
+        return Promise.resolve({
+          data: { username: "someone.else", displayName: "Someone Else", bio: "Their bio." },
+          error: undefined,
+          response: { status: 200 } as Response,
+        });
+      }
+      if (path === "/auth/me") {
+        return Promise.resolve({
+          data: { id: "1", email: "teodora@example.com", role: "user", username: "teodora.ilic" },
+          error: undefined,
+          response: { status: 200 } as Response,
+        });
+      }
+      return Promise.resolve({
+        data: [
+          {
+            id: "9",
+            authorId: "2",
+            content: "Their thought",
+            createdAt: "2026-12-02T07:18:00",
+            likeCount: 0,
+            replyCount: 0,
+            repostCount: 0,
+          },
+        ],
+        error: undefined,
+        response: { status: 200 } as Response,
+      });
+    }) as never);
+
+    renderScreen("someone.else");
+
+    expect(await screen.findByTestId("profile-post")).toHaveTextContent("Their thought");
+    expect(screen.queryByTestId("profile-post-delete-button")).not.toBeInTheDocument();
   });
 });

@@ -195,7 +195,8 @@ export interface paths {
         get: operations["get_post_posts__post_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Post */
+        delete: operations["delete_post_posts__post_id__delete"];
         options?: never;
         head?: never;
         /** Update Post */
@@ -304,6 +305,10 @@ export interface components {
         /**
          * PostUpdate
          * @description PATCH /posts/{id} body (AC-018): the post's new text.
+         *
+         *     Not constrained by Field(max_length=...): the ~500-character limit and the
+         *     empty/whitespace-only rule are both domain validation (AC-015, AC-016/AC-018)
+         *     reported as a 400 PostContentError, not a 422 FastAPI body-validation error.
          */
         PostUpdate: {
             /** Text */
@@ -713,6 +718,49 @@ export interface operations {
             };
         };
     };
+    delete_post_posts__post_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description You can only edit your own posts. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This post does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     update_post_posts__post_id__patch: {
         parameters: {
             query?: never;
@@ -736,6 +784,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PostOut"];
                 };
+            };
+            /** @description Post text is over the character limit. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description You can only edit your own posts. */
             403: {

@@ -163,3 +163,26 @@ def update_post(
         created_at=post.created_at,
         edited=post.edited,
     )
+
+
+@router.delete(
+    "/{post_id}",
+    status_code=204,
+    responses={
+        POST_NOT_FOUND.status_code: {"description": POST_NOT_FOUND.message},
+        POST_NOT_OWNED.status_code: {"description": POST_NOT_OWNED.message},
+    },
+)
+def delete_post(
+    post_id: str,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(get_db)],
+) -> None:
+    post = session.get(Post, post_id)
+    if post is None:
+        raise HTTPException(POST_NOT_FOUND.status_code, POST_NOT_FOUND.message)
+    if post.author_id != user.id:
+        raise HTTPException(POST_NOT_OWNED.status_code, POST_NOT_OWNED.message)
+    session.query(PostHashtag).filter(PostHashtag.post_id == post.id).delete()
+    session.delete(post)
+    session.commit()
