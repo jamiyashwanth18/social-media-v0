@@ -1,0 +1,45 @@
+"""API error codes.
+
+One constant per error a route can return beyond the generic FastAPI validation
+response, each pairing the HTTP status FastAPI raises with the short, stable message
+shown to the person using the app. Handlers raise `HTTPException(CODE.status_code,
+CODE.message)`; routes declare `CODE.status_code` in their OpenAPI `responses=` so the
+generated client knows the shape to expect.
+"""
+
+from dataclasses import dataclass
+
+from fastapi import status
+
+
+@dataclass(frozen=True)
+class ApiError:
+    status_code: int
+    message: str
+
+
+# POST /auth/signup (AC-002): the email on the form already belongs to an account.
+EMAIL_ALREADY_REGISTERED = ApiError(
+    status.HTTP_409_CONFLICT,
+    "This email address is already registered.",
+)
+
+# POST /auth/signup: the username on the form already belongs to an account.
+USERNAME_ALREADY_REGISTERED = ApiError(
+    status.HTTP_409_CONFLICT,
+    "This username is already taken.",
+)
+
+# POST /auth/login (AC-006, NFR-003): the email/password combination does not match any
+# account. One message for both causes, so the response never reveals which field was wrong.
+INVALID_CREDENTIALS = ApiError(
+    status.HTTP_401_UNAUTHORIZED,
+    "Incorrect email or password.",
+)
+
+# POST /auth/logout, and every account-only endpoint (AC-007, AC-008): the session token
+# given has already been signed out, or has reached its expiry time without activity.
+SESSION_EXPIRED = ApiError(
+    status.HTTP_401_UNAUTHORIZED,
+    "Your session has expired. Sign in again.",
+)

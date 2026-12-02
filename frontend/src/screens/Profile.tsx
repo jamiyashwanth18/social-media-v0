@@ -7,10 +7,25 @@ import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const { Button, Input, Textarea, Label, Badge, Table, THead, TBody, TR, TH, TD, Avatar, Stat, Empty } = UI;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const { Search, Check, X, Users, Home, Clock, Trash, Edit, Filter, AlertCircle, CheckCircle } = Icons;
+const {
+  Button,
+  Input,
+  Textarea,
+  Label,
+  Badge,
+  Table,
+  THead,
+  TBody,
+  TR,
+  TH,
+  TD,
+  Avatar,
+  Stat,
+  Empty,
+} = UI;
+
+const { Search, Check, X, Users, Home, Clock, Trash, Edit, Filter, AlertCircle, CheckCircle } =
+  Icons;
 
 const ME = "yash.jami";
 const NOW_ISO = "2026-12-02T11:04:00";
@@ -346,7 +361,7 @@ export default function Screen() {
     setStatus(
       u.is_following
         ? `Unfollowed @${username}. Their thoughts have left your following feed.`
-        : `Following @${username}. New thoughts will appear in your following feed.`
+        : `Following @${username}. New thoughts will appear in your following feed.`,
     );
   }
 
@@ -358,7 +373,7 @@ export default function Screen() {
         posts: prev[current].posts.map((p) =>
           p.id === postId
             ? { ...p, liked_by_me: !p.liked_by_me, likes: p.likes + (p.liked_by_me ? -1 : 1) }
-            : p
+            : p,
         ),
       },
     }));
@@ -386,7 +401,7 @@ export default function Screen() {
       [current]: {
         ...prev[current],
         posts: prev[current].posts.map((p) =>
-          p.id === postId ? { ...p, text, is_edited: true, updated_at: NOW_ISO } : p
+          p.id === postId ? { ...p, text, is_edited: true, updated_at: NOW_ISO } : p,
         ),
       },
     }));
@@ -483,7 +498,10 @@ export default function Screen() {
   const notFound = Boolean(missing);
 
   return (
-    <div className="ob-root min-h-full px-4 py-6 sm:px-8 sm:py-8" style={{ fontFamily: brand.fontBody }}>
+    <div
+      className="ob-root min-h-full px-4 py-6 sm:px-8 sm:py-8"
+      style={{ fontFamily: brand.fontBody }}
+    >
       <style>{styleTag}</style>
 
       <div className="mx-auto w-full max-w-[1200px]">
@@ -517,7 +535,10 @@ export default function Screen() {
                       title={`No account is registered as @${missing}`}
                       description="The username may have been changed, or it was never taken. Usernames are exact — check the spelling, or look through the directory on the right."
                       action={
-                        <Button className="ob-btn ob-btn-primary" onClick={() => openProfile("marguerite.vo")}>
+                        <Button
+                          className="ob-btn ob-btn-primary"
+                          onClick={() => openProfile("marguerite.vo")}
+                        >
                           Back to @marguerite.vo
                         </Button>
                       }
@@ -546,7 +567,11 @@ export default function Screen() {
                 </div>
                 <div className="mt-6 space-y-px" style={{ border: rule }}>
                   {[0, 1, 2, 3].map((i) => (
-                    <div key={i} className="px-4 py-4" style={{ borderBottom: i < 3 ? hair : "none" }}>
+                    <div
+                      key={i}
+                      className="px-4 py-4"
+                      style={{ borderBottom: i < 3 ? hair : "none" }}
+                    >
                       <div className="ob-pulse h-3 w-full" style={{ backgroundColor: ink }} />
                     </div>
                   ))}
@@ -612,7 +637,10 @@ export default function Screen() {
                             className="rounded-none px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.14em]"
                             style={{ backgroundColor: ink, color: "#ffffff", borderRadius: 2 }}
                           >
-                            <Check className="mr-1 inline h-3 w-3 align-[-2px]" aria-hidden="true" />
+                            <Check
+                              className="mr-1 inline h-3 w-3 align-[-2px]"
+                              aria-hidden="true"
+                            />
                             Following
                           </Badge>
                         ) : null}
@@ -658,13 +686,25 @@ export default function Screen() {
 
                   <div className="grid grid-cols-3" style={{ borderTop: rule }}>
                     <div className="px-4 py-3" style={num}>
-                      <Stat label="Thoughts" value={fmtNum(posts.length)} hint="Public, text only" />
+                      <Stat
+                        label="Thoughts"
+                        value={fmtNum(posts.length)}
+                        hint="Public, text only"
+                      />
                     </div>
                     <div className="px-4 py-3" style={{ borderLeft: hair, ...num }}>
-                      <Stat label="Followers" value={fmtNum(user.followers)} hint={`Synced ${SYNC_TIMES[syncIdx]}`} />
+                      <Stat
+                        label="Followers"
+                        value={fmtNum(user.followers)}
+                        hint={`Synced ${SYNC_TIMES[syncIdx]}`}
+                      />
                     </div>
                     <div className="px-4 py-3" style={{ borderLeft: hair, ...num }}>
-                      <Stat label="Following" value={fmtNum(user.following)} hint="Accounts in their feed" />
+                      <Stat
+                        label="Following"
+                        value={fmtNum(user.following)}
+                        hint="Accounts in their feed"
+                      />
                     </div>
                   </div>
                 </section>
@@ -676,13 +716,18 @@ export default function Screen() {
                     role="alert"
                     style={{ border: `2px solid ${accent}` }}
                   >
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" style={{ color: accent }} aria-hidden="true" />
+                    <AlertCircle
+                      className="mt-0.5 h-4 w-4 shrink-0"
+                      style={{ color: accent }}
+                      aria-hidden="true"
+                    />
                     <div className="min-w-0 flex-1">
                       <p className="text-[13px] font-semibold" style={{ color: accent }}>
                         Follow request to @{followError} timed out after 10 seconds
                       </p>
                       <p className="mt-1 text-[13px] leading-[1.5]" style={{ color: mute }}>
-                        Nothing changed — you are not following this account yet. The request is safe to send again.
+                        Nothing changed — you are not following this account yet. The request is
+                        safe to send again.
                       </p>
                       <div className="mt-3 flex gap-2">
                         <Button className="ob-btn" onClick={() => toggleFollow(followError)}>
@@ -707,7 +752,10 @@ export default function Screen() {
                       <Eyebrow>PATCH /users/me</Eyebrow>
                     </div>
                     <form className="p-5 sm:p-6" onSubmit={saveProfile} noValidate>
-                      <h2 className="text-[20px] font-bold tracking-[-0.02em]" style={{ fontFamily: brand.fontHeading }}>
+                      <h2
+                        className="text-[20px] font-bold tracking-[-0.02em]"
+                        style={{ fontFamily: brand.fontHeading }}
+                      >
                         Edit your profile
                       </h2>
                       <p className="mt-1 text-[13px]" style={{ color: mute }}>
@@ -732,7 +780,8 @@ export default function Screen() {
                             className="mt-2 text-[12px] leading-[1.45]"
                             style={{ color: profileErrors.name ? accent : mute, ...num }}
                           >
-                            {profileErrors.name || `${nameDraft.length} of ${NAME_LIMIT} characters used.`}
+                            {profileErrors.name ||
+                              `${nameDraft.length} of ${NAME_LIMIT} characters used.`}
                           </p>
                         </div>
 
@@ -752,7 +801,11 @@ export default function Screen() {
                           <p
                             id="bio-help"
                             className="mt-2 text-[12px] leading-[1.45]"
-                            style={{ color: profileErrors.bio || bioDraft.length > BIO_LIMIT ? accent : mute, ...num }}
+                            style={{
+                              color:
+                                profileErrors.bio || bioDraft.length > BIO_LIMIT ? accent : mute,
+                              ...num,
+                            }}
                           >
                             {profileErrors.bio ||
                               `${bioDraft.length} of ${BIO_LIMIT} characters used. Plain text only.`}
@@ -782,13 +835,17 @@ export default function Screen() {
                 {/* permission note on other people's profiles */}
                 {!isOwn ? (
                   <div className="mt-4 flex items-start gap-3 px-4 py-3" style={{ border: hair }}>
-                    <Users className="mt-0.5 h-4 w-4 shrink-0" style={{ color: mute }} aria-hidden="true" />
+                    <Users
+                      className="mt-0.5 h-4 w-4 shrink-0"
+                      style={{ color: mute }}
+                      aria-hidden="true"
+                    />
                     <p className="text-[13px] leading-[1.5]" style={{ color: mute }}>
                       <span className={labelCls} style={{ color: ink }}>
                         Owner-only controls ·{" "}
                       </span>
-                      The display name, bio and thoughts on this record can be changed only by @{user.username}. You can
-                      follow, like and open any thought.
+                      The display name, bio and thoughts on this record can be changed only by @
+                      {user.username}. You can follow, like and open any thought.
                     </p>
                   </div>
                 ) : null}
@@ -853,7 +910,11 @@ export default function Screen() {
                   {posts.length === 0 ? (
                     <div className="mt-4 px-4 py-10" style={{ border: rule }}>
                       <Empty
-                        title={isOwn ? "You have not published a thought yet" : `@${user.username} has not posted yet`}
+                        title={
+                          isOwn
+                            ? "You have not published a thought yet"
+                            : `@${user.username} has not posted yet`
+                        }
                         description={
                           isOwn
                             ? "Anything you publish lands here first, newest at the top, with its like and reply counts beside it. Write your first one from the home feed."
@@ -861,11 +922,17 @@ export default function Screen() {
                         }
                         action={
                           isOwn ? (
-                            <Button className="ob-btn ob-btn-primary" onClick={() => navigate("home")}>
+                            <Button
+                              className="ob-btn ob-btn-primary"
+                              onClick={() => navigate("home")}
+                            >
                               Write a thought
                             </Button>
                           ) : (
-                            <Button className="ob-btn ob-btn-primary" onClick={() => toggleFollow(user.username)}>
+                            <Button
+                              className="ob-btn ob-btn-primary"
+                              onClick={() => toggleFollow(user.username)}
+                            >
                               {user.is_following ? "Unfollow" : "Follow"} @{user.username}
                             </Button>
                           )
@@ -889,22 +956,46 @@ export default function Screen() {
                       <Table className="w-full min-w-[720px] border-collapse text-left">
                         <THead>
                           <TR style={{ borderBottom: rule }}>
-                            <TH scope="col" className={`${cellPad} ${labelCls} w-[64px]`} style={{ color: mute }}>
+                            <TH
+                              scope="col"
+                              className={`${cellPad} ${labelCls} w-[64px]`}
+                              style={{ color: mute }}
+                            >
                               Ref
                             </TH>
-                            <TH scope="col" className={`${cellPad} ${labelCls} w-[132px]`} style={{ color: mute }}>
+                            <TH
+                              scope="col"
+                              className={`${cellPad} ${labelCls} w-[132px]`}
+                              style={{ color: mute }}
+                            >
                               Posted
                             </TH>
-                            <TH scope="col" className={`${cellPad} ${labelCls}`} style={{ color: mute }}>
+                            <TH
+                              scope="col"
+                              className={`${cellPad} ${labelCls}`}
+                              style={{ color: mute }}
+                            >
                               Thought
                             </TH>
-                            <TH scope="col" className={`${cellPad} ${labelCls} w-[72px] text-right`} style={{ color: mute }}>
+                            <TH
+                              scope="col"
+                              className={`${cellPad} ${labelCls} w-[72px] text-right`}
+                              style={{ color: mute }}
+                            >
                               Likes
                             </TH>
-                            <TH scope="col" className={`${cellPad} ${labelCls} w-[80px] text-right`} style={{ color: mute }}>
+                            <TH
+                              scope="col"
+                              className={`${cellPad} ${labelCls} w-[80px] text-right`}
+                              style={{ color: mute }}
+                            >
                               Replies
                             </TH>
-                            <TH scope="col" className={`${cellPad} ${labelCls} w-[230px] text-right`} style={{ color: mute }}>
+                            <TH
+                              scope="col"
+                              className={`${cellPad} ${labelCls} w-[230px] text-right`}
+                              style={{ color: mute }}
+                            >
                               Actions
                             </TH>
                           </TR>
@@ -929,13 +1020,18 @@ export default function Screen() {
                                     </span>
                                   </TD>
                                   <TD className={cellPad}>
-                                    <span className="block text-[11px] uppercase tracking-[0.1em]" style={{ color: mute }}>
+                                    <span
+                                      className="block text-[11px] uppercase tracking-[0.1em]"
+                                      style={{ color: mute }}
+                                    >
                                       <span className="font-semibold" style={{ color: ink }}>
                                         {user.display_name}
                                       </span>{" "}
                                       @{user.username}
                                     </span>
-                                    <p className="mt-1 max-w-[62ch] text-[14px] leading-[1.5]">{p.text}</p>
+                                    <p className="mt-1 max-w-[62ch] text-[14px] leading-[1.5]">
+                                      {p.text}
+                                    </p>
                                     {p.is_edited ? (
                                       <span
                                         className="mt-2 inline-block px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em]"
@@ -945,17 +1041,27 @@ export default function Screen() {
                                       </span>
                                     ) : null}
                                   </TD>
-                                  <TD className={`${cellPad} text-right text-[14px] font-semibold`} style={num}>
+                                  <TD
+                                    className={`${cellPad} text-right text-[14px] font-semibold`}
+                                    style={num}
+                                  >
                                     {fmtNum(p.likes)}
                                   </TD>
-                                  <TD className={`${cellPad} text-right text-[14px] font-semibold`} style={num}>
+                                  <TD
+                                    className={`${cellPad} text-right text-[14px] font-semibold`}
+                                    style={num}
+                                  >
                                     {fmtNum(p.replies)}
                                   </TD>
                                   <TD className={`${cellPad} text-right`}>
                                     <div className="flex flex-wrap items-center justify-end gap-1.5">
                                       <Button
                                         className={`ob-btn ${p.liked_by_me ? "ob-btn-primary" : ""}`}
-                                        style={p.liked_by_me ? { minHeight: 36, padding: "0 12px", fontSize: 11 } : undefined}
+                                        style={
+                                          p.liked_by_me
+                                            ? { minHeight: 36, padding: "0 12px", fontSize: 11 }
+                                            : undefined
+                                        }
                                         aria-pressed={p.liked_by_me}
                                         onClick={() => toggleLike(p.id)}
                                       >
@@ -964,7 +1070,10 @@ export default function Screen() {
                                         ) : null}
                                         {p.liked_by_me ? "Liked" : "Like"}
                                       </Button>
-                                      <Button className="ob-btn" onClick={() => navigate("post-detail")}>
+                                      <Button
+                                        className="ob-btn"
+                                        onClick={() => navigate("post-detail")}
+                                      >
                                         Open
                                       </Button>
                                       {isOwn ? (
@@ -995,7 +1104,10 @@ export default function Screen() {
                                 {editing ? (
                                   <TR className="ob-enter" style={{ borderBottom: hair }}>
                                     <TD colSpan={6} className="px-3 pb-4 pt-1">
-                                      <div style={{ borderLeft: `2px solid ${ink}` }} className="pl-4">
+                                      <div
+                                        style={{ borderLeft: `2px solid ${ink}` }}
+                                        className="pl-4"
+                                      >
                                         <Label htmlFor={`edit-${p.id}`} className={labelCls}>
                                           Edit thought {p.id}
                                         </Label>
@@ -1012,7 +1124,10 @@ export default function Screen() {
                                           <p
                                             id={`edit-help-${p.id}`}
                                             className="text-[12px]"
-                                            style={{ color: over > 0 || postError ? accent : mute, ...num }}
+                                            style={{
+                                              color: over > 0 || postError ? accent : mute,
+                                              ...num,
+                                            }}
                                           >
                                             {postError ||
                                               (over > 0
@@ -1027,7 +1142,10 @@ export default function Screen() {
                                             >
                                               Save changes
                                             </Button>
-                                            <Button className="ob-btn" onClick={() => setEditingPostId(null)}>
+                                            <Button
+                                              className="ob-btn"
+                                              onClick={() => setEditingPostId(null)}
+                                            >
                                               Cancel
                                             </Button>
                                           </div>
@@ -1040,20 +1158,36 @@ export default function Screen() {
                                 {confirming ? (
                                   <TR className="ob-enter" style={{ borderBottom: hair }}>
                                     <TD colSpan={6} className="px-3 pb-4 pt-1">
-                                      <div style={{ borderLeft: `2px solid ${accent}` }} className="pl-4">
-                                        <p className="text-[13px] font-semibold" style={{ color: accent }}>
+                                      <div
+                                        style={{ borderLeft: `2px solid ${accent}` }}
+                                        className="pl-4"
+                                      >
+                                        <p
+                                          className="text-[13px] font-semibold"
+                                          style={{ color: accent }}
+                                        >
                                           Delete thought {p.id} permanently?
                                         </p>
-                                        <p className="mt-1 max-w-[62ch] text-[13px] leading-[1.5]" style={{ color: mute }}>
-                                          It disappears from your profile, the explore feed and every following feed,
-                                          along with its {fmtNum(p.likes)} likes and {fmtNum(p.replies)} replies. This
-                                          cannot be undone.
+                                        <p
+                                          className="mt-1 max-w-[62ch] text-[13px] leading-[1.5]"
+                                          style={{ color: mute }}
+                                        >
+                                          It disappears from your profile, the explore feed and
+                                          every following feed, along with its {fmtNum(p.likes)}{" "}
+                                          likes and {fmtNum(p.replies)} replies. This cannot be
+                                          undone.
                                         </p>
                                         <div className="mt-3 flex gap-2">
-                                          <Button className="ob-btn ob-btn-danger" onClick={() => deletePost(p.id)}>
+                                          <Button
+                                            className="ob-btn ob-btn-danger"
+                                            onClick={() => deletePost(p.id)}
+                                          >
                                             Delete thought
                                           </Button>
-                                          <Button className="ob-btn" onClick={() => setConfirmId(null)}>
+                                          <Button
+                                            className="ob-btn"
+                                            onClick={() => setConfirmId(null)}
+                                          >
                                             Keep it
                                           </Button>
                                         </div>
@@ -1071,7 +1205,8 @@ export default function Screen() {
 
                   {visiblePosts.length > 0 ? (
                     <p className="mt-3 text-[12px]" style={{ color: mute, ...num }}>
-                      Showing {visiblePosts.length} of {posts.length} thoughts · GET /users/{user.username}/posts
+                      Showing {visiblePosts.length} of {posts.length} thoughts · GET /users/
+                      {user.username}/posts
                     </p>
                   ) : null}
                 </section>
@@ -1128,23 +1263,39 @@ export default function Screen() {
                       style={{ borderBottom: i < arr.length - 1 ? hair : "none" }}
                     >
                       <div className="min-w-0">
-                        <button type="button" className="ob-link text-[14px] font-semibold" onClick={() => openProfile(u.username)}>
+                        <button
+                          type="button"
+                          className="ob-link text-[14px] font-semibold"
+                          onClick={() => openProfile(u.username)}
+                        >
                           {u.display_name}
                         </button>
                         <p className="truncate text-[12px]" style={{ color: mute }}>
                           @{u.username} · {fmtNum(u.posts.length)} thoughts
                         </p>
                         {u.username === ME ? (
-                          <span className="text-[11px] uppercase tracking-[0.12em]" style={{ color: mute }}>
+                          <span
+                            className="text-[11px] uppercase tracking-[0.12em]"
+                            style={{ color: mute }}
+                          >
                             Your account
                           </span>
                         ) : u.is_following ? (
-                          <span className="text-[11px] uppercase tracking-[0.12em]" style={{ color: ink }}>
-                            <Check className="mr-0.5 inline h-3 w-3 align-[-2px]" aria-hidden="true" />
+                          <span
+                            className="text-[11px] uppercase tracking-[0.12em]"
+                            style={{ color: ink }}
+                          >
+                            <Check
+                              className="mr-0.5 inline h-3 w-3 align-[-2px]"
+                              aria-hidden="true"
+                            />
                             Following
                           </span>
                         ) : (
-                          <span className="text-[11px] uppercase tracking-[0.12em]" style={{ color: mute }}>
+                          <span
+                            className="text-[11px] uppercase tracking-[0.12em]"
+                            style={{ color: mute }}
+                          >
                             Not following
                           </span>
                         )}
@@ -1186,8 +1337,8 @@ export default function Screen() {
               </div>
               <div className="px-4 pb-3">
                 <p className="text-[12px] leading-[1.45]" style={{ color: mute }}>
-                  Follower and like totals on this record are read from the last sync, so they can trail live activity
-                  by a minute or two.
+                  Follower and like totals on this record are read from the last sync, so they can
+                  trail live activity by a minute or two.
                 </p>
               </div>
             </section>

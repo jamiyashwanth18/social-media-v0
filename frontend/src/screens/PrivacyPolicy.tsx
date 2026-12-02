@@ -7,9 +7,8 @@ import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { Button, Input, Label, Switch, Badge, Table, THead, TBody, TR, TH, TD, Tabs, Empty } = UI;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+
 const { Search, Check, X, ChevronRight, Clock, Edit, ArrowLeft, AlertCircle } = Icons;
 
 const POLICY_META = {
@@ -191,7 +190,8 @@ const REVISIONS = [
   {
     version: "1.4",
     date: "1 Dec 2026",
-    change: "Added the field-level data ledger and stated that account deletion is not yet available.",
+    change:
+      "Added the field-level data ledger and stated that account deletion is not yet available.",
     status: "In effect",
   },
   {
@@ -302,15 +302,9 @@ export default function Screen() {
   ];
 
   return (
-    <div
-      style={{ backgroundColor: bg, color: ink, fontFamily: brand.fontBody }}
-      className="w-full"
-    >
+    <div style={{ backgroundColor: bg, color: ink, fontFamily: brand.fontBody }} className="w-full">
       {/* Masthead */}
-      <header
-        className="pb-6"
-        style={{ borderBottom: `2px solid ${ink}` }}
-      >
+      <header className="pb-6" style={{ borderBottom: `2px solid ${ink}` }}>
         <div className={label} style={{ color: accent }}>
           Legal / Document {POLICY_META.version}
         </div>
@@ -324,11 +318,14 @@ export default function Screen() {
           className="mt-3 max-w-[68ch]"
           style={{ color: neutral, fontSize: "14px", lineHeight: 1.6 }}
         >
-          What this site collects when you write a thought, who can read it, how long it is
-          kept, and how to reach the two people who answer the privacy inbox.
+          What this site collects when you write a thought, who can read it, how long it is kept,
+          and how to reach the two people who answer the privacy inbox.
         </p>
 
-        <dl className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-px" style={{ backgroundColor: hair }}>
+        <dl
+          className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-px"
+          style={{ backgroundColor: hair }}
+        >
           {META_ROWS.map((m) => (
             <div key={m.k} className="px-3 py-3" style={{ backgroundColor: bg }}>
               <dt className={label} style={{ color: neutral }}>
@@ -369,10 +366,16 @@ export default function Screen() {
                       }}
                       aria-current={on ? "true" : undefined}
                     >
-                      <span className="text-[11px] font-bold tabular-nums" style={{ color: neutral }}>
+                      <span
+                        className="text-[11px] font-bold tabular-nums"
+                        style={{ color: neutral }}
+                      >
                         {s.num}
                       </span>
-                      <span className="text-[13px] leading-snug" style={{ fontWeight: on ? 700 : 400 }}>
+                      <span
+                        className="text-[13px] leading-snug"
+                        style={{ fontWeight: on ? 700 : 400 }}
+                      >
                         {s.title}
                       </span>
                     </button>
@@ -393,8 +396,15 @@ export default function Screen() {
                 <Label htmlFor="policy-search" className={label} style={{ color: neutral }}>
                   Search this policy
                 </Label>
-                <div className="mt-1 flex items-center gap-2 px-2" style={{ border: `2px solid ${ink}`, borderRadius: brand.radius }}>
-                  <Search className="w-4 h-4 shrink-0" style={{ color: neutral }} aria-hidden="true" />
+                <div
+                  className="mt-1 flex items-center gap-2 px-2"
+                  style={{ border: `2px solid ${ink}`, borderRadius: brand.radius }}
+                >
+                  <Search
+                    className="w-4 h-4 shrink-0"
+                    style={{ color: neutral }}
+                    aria-hidden="true"
+                  />
                   <Input
                     id="policy-search"
                     value={query}
@@ -464,7 +474,10 @@ export default function Screen() {
                     style={{ outlineColor: ink }}
                     aria-labelledby={`${s.id}-h`}
                   >
-                    <div className="flex items-baseline gap-4" style={{ borderBottom: `2px solid ${ink}` }}>
+                    <div
+                      className="flex items-baseline gap-4"
+                      style={{ borderBottom: `2px solid ${ink}` }}
+                    >
                       <span
                         className="text-[11px] font-bold tabular-nums pb-2"
                         style={{ color: accent }}
@@ -504,7 +517,10 @@ export default function Screen() {
                     )}
 
                     {s.table && (
-                      <div className="mt-5" style={{ border: `2px solid ${ink}`, borderRadius: brand.radius }}>
+                      <div
+                        className="mt-5"
+                        style={{ border: `2px solid ${ink}`, borderRadius: brand.radius }}
+                      >
                         <Table>
                           <THead>
                             <TR style={{ borderBottom: `2px solid ${ink}` }}>
@@ -554,7 +570,11 @@ export default function Screen() {
                         className="mt-5 p-4 flex gap-3"
                         style={{ border: `2px solid ${accent}`, borderRadius: brand.radius }}
                       >
-                        <AlertCircle className="w-4 h-4 mt-[2px] shrink-0" style={{ color: accent }} aria-hidden="true" />
+                        <AlertCircle
+                          className="w-4 h-4 mt-[2px] shrink-0"
+                          style={{ color: accent }}
+                          aria-hidden="true"
+                        />
                         <div>
                           <div className={label} style={{ color: accent }}>
                             {s.note.label}
@@ -607,9 +627,9 @@ export default function Screen() {
             Field-level data ledger
           </h2>
           <p className="mt-2 max-w-[70ch]" style={{ color: neutral, ...proseSize }}>
-            Every record this service writes, the fields inside it, the reason it exists and the
-            day it stops existing. Rows marked in the accent colour are never sent back out of
-            the database.
+            Every record this service writes, the fields inside it, the reason it exists and the day
+            it stops existing. Rows marked in the accent colour are never sent back out of the
+            database.
           </p>
 
           <div
@@ -644,7 +664,10 @@ export default function Screen() {
                         {r.record}
                       </span>
                       {r.flag && (
-                        <span className="mt-1 block text-[11px] font-bold uppercase tracking-[0.1em]" style={{ color: accent }}>
+                        <span
+                          className="mt-1 block text-[11px] font-bold uppercase tracking-[0.1em]"
+                          style={{ color: accent }}
+                        >
                           {r.flag}
                         </span>
                       )}
@@ -724,8 +747,13 @@ export default function Screen() {
                     const current = r.status === "In effect";
                     return (
                       <TR key={r.version} style={{ borderBottom: `1px solid ${hair}` }}>
-                        <TD className="font-bold text-[13px] tabular-nums align-top">{r.version}</TD>
-                        <TD className="text-[13px] tabular-nums align-top" style={{ color: neutral }}>
+                        <TD className="font-bold text-[13px] tabular-nums align-top">
+                          {r.version}
+                        </TD>
+                        <TD
+                          className="text-[13px] tabular-nums align-top"
+                          style={{ color: neutral }}
+                        >
                           {r.date}
                         </TD>
                         <TD className="text-[13px] align-top">{r.change}</TD>

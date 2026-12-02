@@ -23,13 +23,27 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import errors
 from app.api_model import ApiModel
 from app.database import get_db
-from app.models import User
+from app.models import User, UserSession
 
 ADMIN_ROLE = "admin"
 USER_ROLE = "user"
-TOKEN_LIFETIME = timedelta(hours=12)
+
+
+def _token_lifetime() -> timedelta:
+    """How long a session may sit idle before it lapses (AC-008). SESSION_EXPIRY_SECONDS
+    is a placeholder (the product has not chosen the real window yet, the same way
+    SIGNUP_MIN_PASSWORD_LENGTH stands in for the chosen password minimum): unset, it
+    falls back to the same two seconds the integration tests fall back to, so idle time
+    can be made to exceed it without waiting out a long window, here or in the sandbox.
+    """
+    raw = os.environ.get("SESSION_EXPIRY_SECONDS", "2")
+    return timedelta(seconds=float(raw))
+
+
+TOKEN_LIFETIME = _token_lifetime()
 
 _ALGORITHM = "HS256"
 _SECRET = os.getenv("JWT_SECRET_KEY") or secrets.token_urlsafe(32)
@@ -74,12 +88,24 @@ def find_user(session: Session, email: str) -> User | None:
     return session.scalars(select(User).where(User.email == email)).first()
 
 
-def ensure_user(session: Session, *, email: str, password: str, role: str) -> bool:
+def find_user_by_username(session: Session, username: str) -> User | None:
+    return session.scalars(select(User).where(User.username == username)).first()
+
+
+def ensure_user(
+    session: Session,
+    *,
+    email: str,
+    password: str,
+    role: str,
+    username: str | None = None,
+) -> bool:
     """Create the user unless one with this email exists. True when it was created."""
     if find_user(session, email) is not None:
         return False
     values: dict[str, Any] = {
         "email": email,
+        "username": username,
         "password_hash": hash_password(password),
         "role": role,
     }
@@ -90,13 +116,30 @@ def ensure_user(session: Session, *, email: str, password: str, role: str) -> bo
     return True
 
 
-def issue_token(user: User) -> str:
+def issue_token(session: Session, user: User) -> str:
+    """Issue a token and the `sessions` row that backs it (US-003): `/auth/logout`
+    revokes that row (AC-007), and every authenticated request slides its
+    `expires_at` forward (AC-008), so a session only lapses after its expiry time
+    passes with no activity at all.
+    """
     now = datetime.now(UTC)
+    session_id = str(uuid4())
+    expires_at = now + TOKEN_LIFETIME
+    session.add(
+        UserSession(
+            id=session_id,
+            user_id=str(getattr(user, _KEY)),
+            issued_at=now,
+            expires_at=expires_at,
+        )
+    )
+    session.flush()
     claims = {
         "sub": str(getattr(user, _KEY)),
+        "sid": session_id,
         "role": user.role,
         "iat": now,
-        "exp": now + TOKEN_LIFETIME,
+        "exp": expires_at,
     }
     return jwt.encode(claims, _SECRET, algorithm=_ALGORITHM)
 
@@ -109,17 +152,52 @@ def _refused() -> HTTPException:
     )
 
 
-def current_user(
+def _session_expired() -> HTTPException:
+    return HTTPException(
+        errors.SESSION_EXPIRED.status_code,
+        errors.SESSION_EXPIRED.message,
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+def _as_utc(value: datetime) -> datetime:
+    """Some backends (SQLite in the unit tests) hand datetimes back naive."""
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+def current_session(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
     session: Annotated[Session, Depends(get_db)],
-) -> User:
-    """The signed-in user. Add `Depends(current_user)` to any route that needs one."""
+) -> UserSession:
+    """The session a bearer token names, rejecting it the moment it has been
+    revoked (AC-007) or has reached its expiry time without activity (AC-008).
+    Every call that reaches here *is* activity, so it slides `expires_at` forward
+    another `TOKEN_LIFETIME`.
+    """
     if credentials is None:
         raise _refused()
     try:
         claims = jwt.decode(credentials.credentials, _SECRET, algorithms=[_ALGORITHM])
-        key = _KEY_COLUMN.type.python_type(claims["sub"])
+        session_id = str(claims["sid"])
     except (jwt.PyJWTError, KeyError, TypeError, ValueError):
+        raise _refused() from None
+    record = session.get(UserSession, session_id)
+    now = datetime.now(UTC)
+    if record is None or record.revoked_at is not None or _as_utc(record.expires_at) <= now:
+        raise _session_expired()
+    record.expires_at = now + TOKEN_LIFETIME
+    session.commit()
+    return record
+
+
+def current_user(
+    record: Annotated[UserSession, Depends(current_session)],
+    session: Annotated[Session, Depends(get_db)],
+) -> User:
+    """The signed-in user. Add `Depends(current_user)` to any route that needs one."""
+    try:
+        key = _KEY_COLUMN.type.python_type(record.user_id)
+    except (TypeError, ValueError):
         raise _refused() from None
     user = session.get(User, key)
     if user is None:
@@ -127,12 +205,28 @@ def current_user(
     return user
 
 
-@router.post("/login")
+@router.post(
+    "/login",
+    responses={
+        errors.INVALID_CREDENTIALS.status_code: {
+            "description": errors.INVALID_CREDENTIALS.message,
+        },
+    },
+)
 def login(body: LoginRequest, session: Annotated[Session, Depends(get_db)]) -> LoginResponse:
+    """Verify the email/password pair (AC-005) and hand back the same opaque token
+    /auth/signup issues. Any mismatch - unknown email or wrong password - raises the
+    same generic error (AC-006, NFR-003), never revealing which field was wrong.
+    """
     user = find_user(session, body.email.strip())
     if user is None or not verify_password(body.password, user.password_hash or ""):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password.")
-    return LoginResponse(token=issue_token(user))
+        raise HTTPException(
+            errors.INVALID_CREDENTIALS.status_code,
+            errors.INVALID_CREDENTIALS.message,
+        )
+    token = issue_token(session, user)
+    session.commit()
+    return LoginResponse(token=token)
 
 
 @router.get("/me")
