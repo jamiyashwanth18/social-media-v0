@@ -7,9 +7,25 @@ import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const { Button, Input, Textarea, Label, Badge, Table, THead, TBody, TR, TH, TD, Avatar, Separator, Tabs, Stat, Empty } = UI;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const {
+  Button,
+  Input,
+  Textarea,
+  Label,
+  Badge,
+  Table,
+  THead,
+  TBody,
+  TR,
+  TH,
+  TD,
+  Avatar,
+  Separator,
+  Tabs,
+  Stat,
+  Empty,
+} = UI;
+
 const { Home, Filter } = Icons;
 
 const CHAR_LIMIT = 500;
@@ -276,9 +292,10 @@ export default function Screen() {
   React.useEffect(() => {
     if (!publishing) return undefined;
     const timer = setTimeout(() => {
-      const nextRecord = String(
-        Math.max(...posts.map((p) => parseInt(p.record, 10))) + 1
-      ).padStart(4, "0");
+      const nextRecord = String(Math.max(...posts.map((p) => parseInt(p.record, 10))) + 1).padStart(
+        4,
+        "0",
+      );
       const fresh = {
         id: "p-" + nextRecord,
         record: nextRecord,
@@ -334,7 +351,7 @@ export default function Screen() {
     }
     if (draft.length > CHAR_LIMIT) {
       setComposeError(
-        `You're ${draft.length - CHAR_LIMIT} characters over the ${CHAR_LIMIT}-character limit. Trim it and publish again.`
+        `You're ${draft.length - CHAR_LIMIT} characters over the ${CHAR_LIMIT}-character limit. Trim it and publish again.`,
       );
       if (textareaRef.current) textareaRef.current.focus();
       return;
@@ -348,10 +365,8 @@ export default function Screen() {
   const toggleLike = (id) => {
     setPosts((prev) =>
       prev.map((p) =>
-        p.id === id
-          ? { ...p, liked: !p.liked, likes: p.liked ? p.likes - 1 : p.likes + 1 }
-          : p
-      )
+        p.id === id ? { ...p, liked: !p.liked, likes: p.liked ? p.likes - 1 : p.likes + 1 } : p,
+      ),
     );
   };
 
@@ -410,7 +425,7 @@ export default function Screen() {
         (p) =>
           p.text.toLowerCase().includes(q) ||
           p.display_name.toLowerCase().includes(q) ||
-          p.username.toLowerCase().includes(q)
+          p.username.toLowerCase().includes(q),
       )
     : basePosts;
 
@@ -576,10 +591,7 @@ export default function Screen() {
             </div>
 
             <form onSubmit={handlePublish} className="px-4 py-4">
-              <Label
-                htmlFor="thought"
-                className="mb-2 block text-[13px] font-semibold"
-              >
+              <Label htmlFor="thought" className="mb-2 block text-[13px] font-semibold">
                 What are you thinking, Dana?
               </Label>
               <Textarea
@@ -614,11 +626,8 @@ export default function Screen() {
                   className="text-[12px] tabular-nums"
                   style={{ color: overBy > 0 ? accent : muted }}
                 >
-                  <span className="font-bold">{draft.length}</span> / {CHAR_LIMIT}{" "}
-                  characters
-                  {overBy > 0
-                    ? ` — ${overBy} over the limit`
-                    : " · ⌘ + Enter publishes"}
+                  <span className="font-bold">{draft.length}</span> / {CHAR_LIMIT} characters
+                  {overBy > 0 ? ` — ${overBy} over the limit` : " · ⌘ + Enter publishes"}
                 </p>
                 <Button
                   type="submit"
@@ -647,10 +656,7 @@ export default function Screen() {
                     color: accent,
                   }}
                 >
-                  <Icons.AlertCircle
-                    className="mt-0.5 h-4 w-4 shrink-0"
-                    aria-hidden="true"
-                  />
+                  <Icons.AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{composeError}</span>
                 </p>
               ) : null}
@@ -663,8 +669,7 @@ export default function Screen() {
                 >
                   <span className="flex items-center gap-2 tabular-nums">
                     <Icons.CheckCircle className="h-4 w-4" aria-hidden="true" />
-                    Published as &#8470; {published} — live on your profile and the
-                    explore feed.
+                    Published as &#8470; {published} — live on your profile and the explore feed.
                   </span>
                   <Button
                     type="button"
@@ -743,8 +748,7 @@ export default function Screen() {
             </div>
 
             <p className="mt-3 text-[12px] tabular-nums" style={{ color: muted }}>
-              Showing {visible.length} of {basePosts.length} thoughts &middot; newest
-              first
+              Showing {visible.length} of {basePosts.length} thoughts &middot; newest first
               {query ? ` · filtered by “${query}”` : ""}
             </p>
 
@@ -755,14 +759,11 @@ export default function Screen() {
                 style={{ border: `2px solid ${accent}`, borderRadius: brand.radius }}
               >
                 <p className="flex items-start gap-2 text-[13px]" style={{ color: accent }}>
-                  <Icons.AlertCircle
-                    className="mt-0.5 h-4 w-4 shrink-0"
-                    aria-hidden="true"
-                  />
+                  <Icons.AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>
                     <strong className="font-bold">Sync failed.</strong> The feed service
-                    didn&rsquo;t answer in time, so this is the copy from {syncedAt}. Your
-                    draft is untouched.
+                    didn&rsquo;t answer in time, so this is the copy from {syncedAt}. Your draft is
+                    untouched.
                   </span>
                 </p>
                 <Button
@@ -802,11 +803,7 @@ export default function Screen() {
                     >
                       Author
                     </TH>
-                    <TH
-                      scope="col"
-                      className={labelCls + " px-3 py-2.5"}
-                      style={{ color: muted }}
-                    >
+                    <TH scope="col" className={labelCls + " px-3 py-2.5"} style={{ color: muted }}>
                       Thought
                     </TH>
                     <TH
@@ -883,9 +880,7 @@ export default function Screen() {
 
                           <TD className="px-3 py-3.5 align-top">
                             <div className="mb-1 flex items-center gap-2 md:hidden">
-                              <span className="text-[13px] font-semibold">
-                                {p.display_name}
-                              </span>
+                              <span className="text-[13px] font-semibold">{p.display_name}</span>
                               <span className="text-[12px]" style={{ color: muted }}>
                                 @{p.username}
                               </span>
@@ -1079,8 +1074,7 @@ export default function Screen() {
                 <li
                   key={t.tag}
                   style={{
-                    borderBottom:
-                      i === TRENDING.length - 1 ? "none" : `1px solid ${hair}`,
+                    borderBottom: i === TRENDING.length - 1 ? "none" : `1px solid ${hair}`,
                   }}
                 >
                   <button
@@ -1088,10 +1082,7 @@ export default function Screen() {
                     onClick={() => navigate("hashtag")}
                     className="flex w-full items-center justify-between px-3 py-2.5 text-left transition-colors hover:opacity-70"
                   >
-                    <span
-                      className="text-[13px] font-semibold"
-                      style={{ color: accent }}
-                    >
+                    <span className="text-[13px] font-semibold" style={{ color: accent }}>
                       #{t.tag}
                     </span>
                     <span className="text-[12px] tabular-nums" style={{ color: muted }}>
@@ -1114,8 +1105,8 @@ export default function Screen() {
                 {consent === null
                   ? "not recorded yet"
                   : consent === "accepted"
-                  ? "Accepted"
-                  : "Non-essential declined"}
+                    ? "Accepted"
+                    : "Non-essential declined"}
               </span>
               {consent !== null ? (
                 <React.Fragment>
@@ -1160,9 +1151,8 @@ export default function Screen() {
             <div className="max-w-[72ch]">
               <p className={labelCls}>Cookies &amp; your choice</p>
               <p className="mt-1.5 text-[13px] leading-[1.6]" style={{ color: muted }}>
-                We set one cookie to keep you signed in and one to remember this answer.
-                Nothing is sold, nothing is handed to advertisers. Decline and only the
-                sign-in cookie stays.{" "}
+                We set one cookie to keep you signed in and one to remember this answer. Nothing is
+                sold, nothing is handed to advertisers. Decline and only the sign-in cookie stays.{" "}
                 <button
                   type="button"
                   onClick={() => navigate("privacy-policy")}

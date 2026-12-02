@@ -13,9 +13,9 @@ from typing import Any
 def expect(response: Any, status: int) -> Any:
     """The response's JSON body, after checking its status code. A failure shows the code
     and the body the API gave. An empty body (a 204) gives None."""
-    assert (
-        response.status_code == status
-    ), f"expected status {status}, got {response.status_code}: {response.text}"
+    assert response.status_code == status, (
+        f"expected status {status}, got {response.status_code}: {response.text}"
+    )
     return response.json() if response.content else None
 
 

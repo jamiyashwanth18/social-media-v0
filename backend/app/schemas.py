@@ -5,7 +5,13 @@ generated route returns until it has been implemented. Every model is an ApiMode
 so its JSON uses camelCase names (app/api_model.py).
 """
 
+from pydantic import Field
+
 from app.api_model import ApiModel
+
+# Placeholder minimum (AC-001/AC-003): the product has not chosen the real minimum
+# length yet, so this is the value validated and documented until it does.
+SIGNUP_MIN_PASSWORD_LENGTH = 8
 
 
 class StubResponse(ApiModel):
@@ -30,3 +36,11 @@ class UserRead(ApiModel):
     id: str
     email: str
     role: str
+
+
+class SignupRequest(ApiModel):
+    """POST /auth/signup body (AC-001, AC-002, AC-003)."""
+
+    email: str = Field(min_length=1)
+    username: str = Field(min_length=1)
+    password: str = Field(min_length=SIGNUP_MIN_PASSWORD_LENGTH)

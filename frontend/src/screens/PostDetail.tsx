@@ -1,5 +1,5 @@
 // @ts-nocheck -- generated from the approved design under its JS runtime contract; not hand-written TypeScript.
-/* eslint-disable @typescript-eslint/no-unused-vars */
+
 import React from "react";
 
 import * as UI from "@/lib/ui";
@@ -7,10 +7,23 @@ import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { Button, Textarea, Label, Badge, Table, THead, TBody, TR, TH, TD, Avatar, Empty } = UI;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const { Plus, Check, X, ChevronRight, User, Home, FileText, Clock, Trash, Edit, ArrowLeft, AlertCircle, CheckCircle } = Icons;
+
+const {
+  Plus,
+  Check,
+  X,
+  ChevronRight,
+  User,
+  Home,
+  FileText,
+  Clock,
+  Trash,
+  Edit,
+  ArrowLeft,
+  AlertCircle,
+  CheckCircle,
+} = Icons;
 
 const LIMIT = 500;
 
@@ -19,8 +32,7 @@ const CURRENT_USER = { username: "maren.holt", display_name: "Maren Holt" };
 const INITIAL_POST = {
   id: "4821",
   author: { username: "maren.holt", display_name: "Maren Holt" },
-  text:
-    "Shipping notes, week 48: we cut the compose box down to plain text only — no images, no polls, no link cards. Replies per post went up 18% in nine days. People write more when there is nothing left to decorate.\n\nFull write-up: https://fieldnotes.thoughtline.co/plain-text-only — and yes, @dev.okonkwo called this in March. #buildinpublic #plaintext",
+  text: "Shipping notes, week 48: we cut the compose box down to plain text only — no images, no polls, no link cards. Replies per post went up 18% in nine days. People write more when there is nothing left to decorate.\n\nFull write-up: https://fieldnotes.thoughtline.co/plain-text-only — and yes, @dev.okonkwo called this in March. #buildinpublic #plaintext",
   created_at: "2 Dec 2026 · 09:12",
   updated_at: "2 Dec 2026 · 09:26",
   is_edited: true,
@@ -34,8 +46,7 @@ const INITIAL_REPLIES = [
     seq: 5,
     author: { display_name: "Ines Farrow", username: "ines.farrow" },
     created_at: "2 Dec 2026 · 11:04",
-    text:
-      "The 500-character ceiling is doing most of the work here, not the lack of images. Long enough for an argument, short enough that nobody writes an essay in a reply box. #plaintext",
+    text: "The 500-character ceiling is doing most of the work here, not the lack of images. Long enough for an argument, short enough that nobody writes an essay in a reply box. #plaintext",
     mine: false,
   },
   {
@@ -43,8 +54,7 @@ const INITIAL_REPLIES = [
     seq: 4,
     author: CURRENT_USER,
     created_at: "2 Dec 2026 · 10:58",
-    text:
-      "Flat, deliberately. One level of replies, newest first. Threads-of-threads is how a timeline rots — you end up reading a tree instead of a conversation.",
+    text: "Flat, deliberately. One level of replies, newest first. Threads-of-threads is how a timeline rots — you end up reading a tree instead of a conversation.",
     mine: true,
   },
   {
@@ -52,8 +62,7 @@ const INITIAL_REPLIES = [
     seq: 3,
     author: { display_name: "Dev Okonkwo", username: "dev.okonkwo" },
     created_at: "2 Dec 2026 · 10:41",
-    text:
-      "Called it — though I said February, so round it down. Question: does the reply count on a post include replies to replies, or is it flat? @maren.holt",
+    text: "Called it — though I said February, so round it down. Question: does the reply count on a post include replies to replies, or is it flat? @maren.holt",
     mine: false,
   },
   {
@@ -61,8 +70,7 @@ const INITIAL_REPLIES = [
     seq: 2,
     author: { display_name: "Priya Raghunathan", username: "priya.rgh" },
     created_at: "2 Dec 2026 · 09:47",
-    text:
-      "18% is a nine-day number on one cohort. Ask me again at week 52 and I'll believe it. Still, the write-up is worth the ten minutes.",
+    text: "18% is a nine-day number on one cohort. Ask me again at week 52 and I'll believe it. Still, the write-up is worth the ten minutes.",
     mine: false,
   },
   {
@@ -70,8 +78,7 @@ const INITIAL_REPLIES = [
     seq: 1,
     author: { display_name: "Tobias Lund", username: "tobias.lund" },
     created_at: "2 Dec 2026 · 09:31",
-    text:
-      "We ran the same experiment on an internal board in 2024 and saw the opposite. Difference was we kept link previews. Those are the decoration, not the photos.",
+    text: "We ran the same experiment on an internal board in 2024 and saw the opposite. Difference was we kept link previews. Those are the decoration, not the photos.",
     mine: false,
   },
 ];
@@ -90,7 +97,13 @@ const TOKEN = /(https?:\/\/[^\s]+|@[A-Za-z0-9._]+|#[A-Za-z0-9_]+)/g;
 
 const withAlpha = (hex, alpha) => {
   const h = String(hex).replace("#", "");
-  const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+  const full =
+    h.length === 3
+      ? h
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : h;
   const n = parseInt(full, 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 };
@@ -264,7 +277,7 @@ export default function Screen() {
     }
     if (draft.length > LIMIT) {
       setEditError(
-        `You're ${draft.length - LIMIT} characters over the 500 limit. Trim it and save again — nothing you typed is lost.`
+        `You're ${draft.length - LIMIT} characters over the 500 limit. Trim it and save again — nothing you typed is lost.`,
       );
       return;
     }
@@ -288,7 +301,7 @@ export default function Screen() {
     }
     if (replyDraft.length > LIMIT) {
       setReplyError(
-        `That reply is ${replyDraft.length - LIMIT} characters over the 500 limit. Trim it and publish again — your text is still here.`
+        `That reply is ${replyDraft.length - LIMIT} characters over the 500 limit. Trim it and publish again — your text is still here.`,
       );
       return;
     }
@@ -355,8 +368,18 @@ export default function Screen() {
   const labelCls = "text-[11px] font-bold uppercase tracking-[0.14em]";
   const btnBase =
     "ob-f inline-flex items-center justify-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] h-9 px-3 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed";
-  const solidStyle = { backgroundColor: ink, color: paper, borderRadius: brand.radius, border: rule2 };
-  const outlineStyle = { backgroundColor: "transparent", color: ink, border: rule2, borderRadius: brand.radius };
+  const solidStyle = {
+    backgroundColor: ink,
+    color: paper,
+    borderRadius: brand.radius,
+    border: rule2,
+  };
+  const outlineStyle = {
+    backgroundColor: "transparent",
+    color: ink,
+    border: rule2,
+    borderRadius: brand.radius,
+  };
 
   const replyCount = replies.length;
   const over = replyDraft.length - LIMIT;
@@ -402,7 +425,7 @@ export default function Screen() {
           </div>
           <div className="ob-skel h-48" style={{ border: rule2, borderRadius: brand.radius }} />
         </div>
-      </>
+      </>,
     );
   }
 
@@ -426,25 +449,36 @@ export default function Screen() {
           <div className="flex items-start gap-3">
             <CheckCircle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
             <div>
-              <h2 className="text-[16px] font-bold tracking-[-0.01em]">It is gone from every feed</h2>
+              <h2 className="text-[16px] font-bold tracking-[-0.01em]">
+                It is gone from every feed
+              </h2>
               <p className="mt-2 text-[13px] leading-[1.6]" style={{ color: muted }}>
-                Post 4821 and its {replyCount} {replyCount === 1 ? "reply" : "replies"} were removed from your
-                profile, the explore feed and every following feed. Deleting a post can't be undone.
+                Post 4821 and its {replyCount} {replyCount === 1 ? "reply" : "replies"} were removed
+                from your profile, the explore feed and every following feed. Deleting a post can't
+                be undone.
               </p>
             </div>
           </div>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Button className={btnBase + " ob-solid"} style={solidStyle} onClick={() => navigate("home")}>
+            <Button
+              className={btnBase + " ob-solid"}
+              style={solidStyle}
+              onClick={() => navigate("home")}
+            >
               <Home aria-hidden="true" className="h-4 w-4" />
               Back to home feed
             </Button>
-            <Button className={btnBase + " ob-outline"} style={outlineStyle} onClick={() => navigate("profile")}>
+            <Button
+              className={btnBase + " ob-outline"}
+              style={outlineStyle}
+              onClick={() => navigate("profile")}
+            >
               <User aria-hidden="true" className="h-4 w-4" />
               View your profile
             </Button>
           </div>
         </div>
-      </>
+      </>,
     );
   }
 
@@ -491,9 +525,16 @@ export default function Screen() {
           style={{ border: `1px solid ${hair}`, borderRadius: brand.radius }}
         >
           <Clock aria-hidden="true" className="h-4 w-4" style={{ color: muted }} />
-          <p className="text-[12px] leading-tight" style={{ color: muted, fontVariantNumeric: "tabular-nums" }}>
+          <p
+            className="text-[12px] leading-tight"
+            style={{ color: muted, fontVariantNumeric: "tabular-nums" }}
+          >
             Counts synced {syncAt}
-            {syncNote ? <span className="block" style={{ color: ink }}>{syncNote}</span> : null}
+            {syncNote ? (
+              <span className="block" style={{ color: ink }}>
+                {syncNote}
+              </span>
+            ) : null}
           </p>
           <button
             type="button"
@@ -553,10 +594,7 @@ export default function Screen() {
             </div>
 
             {!editing ? (
-              <div
-                className="px-5 pb-5 text-[15px] leading-[1.65]"
-                style={{ maxWidth: "68ch" }}
-              >
+              <div className="px-5 pb-5 text-[15px] leading-[1.65]" style={{ maxWidth: "68ch" }}>
                 <RichText text={post.text} />
               </div>
             ) : (
@@ -592,16 +630,24 @@ export default function Screen() {
                   }}
                 />
                 <p id="edit-help" className="mt-2 text-[12px]" style={{ color: muted }}>
-                  Plain text only, up to 500 characters. Links, @mentions and #hashtags stay clickable. Saving marks
-                  the post as edited.
+                  Plain text only, up to 500 characters. Links, @mentions and #hashtags stay
+                  clickable. Saving marks the post as edited.
                 </p>
                 {editError && (
                   <p
                     role="alert"
                     className="ob-enter mt-3 flex items-start gap-2 p-3 text-[13px] leading-[1.5]"
-                    style={{ border: `2px solid ${accent}`, borderRadius: brand.radius, color: ink }}
+                    style={{
+                      border: `2px solid ${accent}`,
+                      borderRadius: brand.radius,
+                      color: ink,
+                    }}
                   >
-                    <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" style={{ color: accent }} />
+                    <AlertCircle
+                      aria-hidden="true"
+                      className="mt-0.5 h-4 w-4 shrink-0"
+                      style={{ color: accent }}
+                    />
                     <span>{editError}</span>
                   </p>
                 )}
@@ -696,13 +742,16 @@ export default function Screen() {
           </article>
 
           <p className="mt-2 text-[12px]" style={{ color: muted }}>
-            Only @{post.author.username} can edit or delete this post. Everyone else sees the like and reply controls
-            alone.
+            Only @{post.author.username} can edit or delete this post. Everyone else sees the like
+            and reply controls alone.
           </p>
 
           {/* reply composer */}
           <section className="mt-8">
-            <h2 className="text-[18px] font-bold tracking-[-0.02em]" style={{ fontFamily: brand.fontHeading }}>
+            <h2
+              className="text-[18px] font-bold tracking-[-0.02em]"
+              style={{ fontFamily: brand.fontHeading }}
+            >
               Write a reply
             </h2>
             <form
@@ -744,14 +793,22 @@ export default function Screen() {
                   className="ob-enter mt-3 flex items-start gap-2 p-3 text-[13px] leading-[1.5]"
                   style={{ border: `2px solid ${accent}`, borderRadius: brand.radius, color: ink }}
                 >
-                  <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" style={{ color: accent }} />
+                  <AlertCircle
+                    aria-hidden="true"
+                    className="mt-0.5 h-4 w-4 shrink-0"
+                    style={{ color: accent }}
+                  />
                   <span>{replyError}</span>
                 </p>
               )}
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                <p id="reply-help" className="text-[12px] leading-[1.5]" style={{ color: muted, maxWidth: "52ch" }}>
-                  Posting as <strong style={{ color: ink }}>@{CURRENT_USER.username}</strong>. Replies are public and
-                  show newest first. No files or images — text only.
+                <p
+                  id="reply-help"
+                  className="text-[12px] leading-[1.5]"
+                  style={{ color: muted, maxWidth: "52ch" }}
+                >
+                  Posting as <strong style={{ color: ink }}>@{CURRENT_USER.username}</strong>.
+                  Replies are public and show newest first. No files or images — text only.
                 </p>
                 <Button
                   type="submit"
@@ -767,10 +824,18 @@ export default function Screen() {
 
           {/* replies */}
           <section className="mt-8">
-            <div className="flex items-baseline justify-between" style={{ borderBottom: rule2, paddingBottom: 8 }}>
-              <h2 className="text-[18px] font-bold tracking-[-0.02em]" style={{ fontFamily: brand.fontHeading }}>
+            <div
+              className="flex items-baseline justify-between"
+              style={{ borderBottom: rule2, paddingBottom: 8 }}
+            >
+              <h2
+                className="text-[18px] font-bold tracking-[-0.02em]"
+                style={{ fontFamily: brand.fontHeading }}
+              >
                 Replies{" "}
-                <span style={{ color: muted, fontVariantNumeric: "tabular-nums" }}>{replyCount}</span>
+                <span style={{ color: muted, fontVariantNumeric: "tabular-nums" }}>
+                  {replyCount}
+                </span>
               </h2>
               <p className={labelCls} style={{ color: muted }}>
                 Newest first
@@ -833,7 +898,11 @@ export default function Screen() {
                               type="button"
                               onClick={() => setConfirmReply(r.id)}
                               className={btnBase + " ob-danger h-8"}
-                              style={{ ...outlineStyle, border: `2px solid ${accent}`, color: accent }}
+                              style={{
+                                ...outlineStyle,
+                                border: `2px solid ${accent}`,
+                                color: accent,
+                              }}
                             >
                               <Trash aria-hidden="true" className="h-3.5 w-3.5" />
                               Delete reply
@@ -853,14 +922,21 @@ export default function Screen() {
                           >
                             <p className="text-[13px] leading-[1.5]" style={{ color: ink }}>
                               Delete reply R-{String(r.seq).padStart(2, "0")}? The thread drops to{" "}
-                              <span style={{ fontVariantNumeric: "tabular-nums" }}>{replyCount - 1}</span> replies.
+                              <span style={{ fontVariantNumeric: "tabular-nums" }}>
+                                {replyCount - 1}
+                              </span>{" "}
+                              replies.
                             </p>
                             <div className="ml-auto flex gap-2">
                               <button
                                 type="button"
                                 onClick={() => deleteReply(r.id)}
                                 className={btnBase + " ob-solid h-8"}
-                                style={{ ...solidStyle, backgroundColor: accent, border: `2px solid ${accent}` }}
+                                style={{
+                                  ...solidStyle,
+                                  backgroundColor: accent,
+                                  border: `2px solid ${accent}`,
+                                }}
                               >
                                 Delete
                               </button>
@@ -978,13 +1054,18 @@ export default function Screen() {
               boxShadow: `0 24px 48px ${withAlpha(ink, 0.3)}`,
             }}
           >
-            <h2 id="del-title" className="text-[20px] font-bold tracking-[-0.02em]" style={{ fontFamily: brand.fontHeading }}>
+            <h2
+              id="del-title"
+              className="text-[20px] font-bold tracking-[-0.02em]"
+              style={{ fontFamily: brand.fontHeading }}
+            >
               Delete this thought?
             </h2>
             <p id="del-body" className="mt-3 text-[13px] leading-[1.6]" style={{ color: muted }}>
               Post {post.id} and its{" "}
-              <span style={{ color: ink, fontVariantNumeric: "tabular-nums" }}>{replyCount}</span> replies disappear
-              from your profile, the explore feed and every following feed. There is no undo and no copy kept.
+              <span style={{ color: ink, fontVariantNumeric: "tabular-nums" }}>{replyCount}</span>{" "}
+              replies disappear from your profile, the explore feed and every following feed. There
+              is no undo and no copy kept.
             </p>
             <div className="mt-6 flex flex-wrap justify-end gap-3">
               <button
@@ -1014,6 +1095,6 @@ export default function Screen() {
           </div>
         </div>
       )}
-    </>
+    </>,
   );
 }

@@ -74,12 +74,24 @@ def find_user(session: Session, email: str) -> User | None:
     return session.scalars(select(User).where(User.email == email)).first()
 
 
-def ensure_user(session: Session, *, email: str, password: str, role: str) -> bool:
+def find_user_by_username(session: Session, username: str) -> User | None:
+    return session.scalars(select(User).where(User.username == username)).first()
+
+
+def ensure_user(
+    session: Session,
+    *,
+    email: str,
+    password: str,
+    role: str,
+    username: str | None = None,
+) -> bool:
     """Create the user unless one with this email exists. True when it was created."""
     if find_user(session, email) is not None:
         return False
     values: dict[str, Any] = {
         "email": email,
+        "username": username,
         "password_hash": hash_password(password),
         "role": role,
     }

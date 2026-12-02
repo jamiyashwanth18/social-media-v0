@@ -7,216 +7,231 @@ import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const { Button, Input, Label, Switch, Badge, Table, THead, TBody, TR, TH, TD, Avatar, Separator, Stat, Empty } = UI;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const {
+  Button,
+  Input,
+  Label,
+  Switch,
+  Badge,
+  Table,
+  THead,
+  TBody,
+  TR,
+  TH,
+  TD,
+  Avatar,
+  Separator,
+  Stat,
+  Empty,
+} = UI;
+
 const { Search, Check, X, ChevronRight, Clock, AlertCircle } = Icons;
 
-const NOW = new Date('2026-12-02T14:12:00');
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const NOW = new Date("2026-12-02T14:12:00");
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const USERS = {
-  marenok: { username: 'marenok', display_name: 'Maren Oksanen' },
-  dkimura: { username: 'dkimura', display_name: 'Daichi Kimura' },
-  rosewilde: { username: 'rosewilde', display_name: 'Rose Wilde' },
-  yashj: { username: 'yashj', display_name: 'Yash Jami' },
-  lenaortiz: { username: 'lenaortiz', display_name: 'Lena Ortiz' },
-  tobiasfrey: { username: 'tobiasfrey', display_name: 'Tobias Frey' },
-  amaraokafor: { username: 'amaraokafor', display_name: 'Amara Okafor' },
-  jpmalik: { username: 'jpmalik', display_name: 'Jess Malik' },
-  ninavogel: { username: 'ninavogel', display_name: 'Nina Vogel' },
-  devanshrao: { username: 'devanshrao', display_name: 'Devansh Rao' },
-  claraiversen: { username: 'claraiversen', display_name: 'Clara Iversen' },
-  samtadesse: { username: 'samtadesse', display_name: 'Sam Tadesse' },
+  marenok: { username: "marenok", display_name: "Maren Oksanen" },
+  dkimura: { username: "dkimura", display_name: "Daichi Kimura" },
+  rosewilde: { username: "rosewilde", display_name: "Rose Wilde" },
+  yashj: { username: "yashj", display_name: "Yash Jami" },
+  lenaortiz: { username: "lenaortiz", display_name: "Lena Ortiz" },
+  tobiasfrey: { username: "tobiasfrey", display_name: "Tobias Frey" },
+  amaraokafor: { username: "amaraokafor", display_name: "Amara Okafor" },
+  jpmalik: { username: "jpmalik", display_name: "Jess Malik" },
+  ninavogel: { username: "ninavogel", display_name: "Nina Vogel" },
+  devanshrao: { username: "devanshrao", display_name: "Devansh Rao" },
+  claraiversen: { username: "claraiversen", display_name: "Clara Iversen" },
+  samtadesse: { username: "samtadesse", display_name: "Sam Tadesse" },
 };
 
-const CURRENT_USER = 'yashj';
-const FLAKY_POST_ID = 'p_8744';
+const CURRENT_USER = "yashj";
+const FLAKY_POST_ID = "p_8744";
 
 const POSTS = [
   {
-    id: 'p_8825',
-    author_id: 'devanshrao',
-    created_at: '2026-12-02T13:20',
+    id: "p_8825",
+    author_id: "devanshrao",
+    created_at: "2026-12-02T13:20",
     is_edited: false,
-    text: 'Ship day. Four PRs, one rollback, zero heroics. I am counting the rollback as a win. #shipday',
-    tags: ['shipday'],
+    text: "Ship day. Four PRs, one rollback, zero heroics. I am counting the rollback as a win. #shipday",
+    tags: ["shipday"],
     like_count: 64,
     reply_count: 5,
     liked_by_me: false,
   },
   {
-    id: 'p_8821',
-    author_id: 'marenok',
-    created_at: '2026-12-02T11:40',
+    id: "p_8821",
+    author_id: "marenok",
+    created_at: "2026-12-02T11:40",
     is_edited: false,
-    text: 'Took the whole of Tuesday off and told nobody why. The sky did not fall, the deploy still went out. #burnout is mostly a scheduling problem we dress up as a character flaw.',
-    tags: ['burnout'],
+    text: "Took the whole of Tuesday off and told nobody why. The sky did not fall, the deploy still went out. #burnout is mostly a scheduling problem we dress up as a character flaw.",
+    tags: ["burnout"],
     like_count: 214,
     reply_count: 31,
     liked_by_me: false,
   },
   {
-    id: 'p_8814',
-    author_id: 'dkimura',
-    created_at: '2026-12-02T09:02',
+    id: "p_8814",
+    author_id: "dkimura",
+    created_at: "2026-12-02T09:02",
     is_edited: false,
-    text: 'Third on-call week in a row. I keep telling myself it is the quarter, not the job. #burnout #oncall',
-    tags: ['burnout', 'oncall'],
+    text: "Third on-call week in a row. I keep telling myself it is the quarter, not the job. #burnout #oncall",
+    tags: ["burnout", "oncall"],
     like_count: 96,
     reply_count: 12,
     liked_by_me: false,
   },
   {
-    id: 'p_8818',
-    author_id: 'ninavogel',
-    created_at: '2026-12-02T07:55',
+    id: "p_8818",
+    author_id: "ninavogel",
+    created_at: "2026-12-02T07:55",
     is_edited: false,
-    text: 'Four hours of overlap, eight hours of trust. That is the whole #remotework policy. Everything else is furniture.',
-    tags: ['remotework'],
+    text: "Four hours of overlap, eight hours of trust. That is the whole #remotework policy. Everything else is furniture.",
+    tags: ["remotework"],
     like_count: 388,
     reply_count: 44,
     liked_by_me: false,
   },
   {
-    id: 'p_8809',
-    author_id: 'rosewilde',
-    created_at: '2026-12-02T06:10',
+    id: "p_8809",
+    author_id: "rosewilde",
+    created_at: "2026-12-02T06:10",
     is_edited: false,
-    text: 'Two hours before the first meeting are worth the rest of the day combined. Nobody has ever interrupted me at 06:10. #deepwork',
-    tags: ['deepwork'],
+    text: "Two hours before the first meeting are worth the rest of the day combined. Nobody has ever interrupted me at 06:10. #deepwork",
+    tags: ["deepwork"],
     like_count: 131,
     reply_count: 7,
     liked_by_me: true,
   },
   {
-    id: 'p_8803',
-    author_id: 'rosewilde',
-    created_at: '2026-12-01T18:22',
+    id: "p_8803",
+    author_id: "rosewilde",
+    created_at: "2026-12-01T18:22",
     is_edited: true,
-    text: 'My manager asked what would make the next sprint sustainable — before the retro, not after it. First time in four years. Writing it down so I remember it happened. #burnout #management',
-    tags: ['burnout', 'management'],
+    text: "My manager asked what would make the next sprint sustainable — before the retro, not after it. First time in four years. Writing it down so I remember it happened. #burnout #management",
+    tags: ["burnout", "management"],
     like_count: 441,
     reply_count: 58,
     liked_by_me: true,
   },
   {
-    id: 'p_8796',
-    author_id: 'devanshrao',
-    created_at: '2026-12-01T13:40',
+    id: "p_8796",
+    author_id: "devanshrao",
+    created_at: "2026-12-01T13:40",
     is_edited: false,
-    text: 'Moved to Lisbon, kept the Berlin salary, lost the Berlin coffee. Net positive. #remotework',
-    tags: ['remotework'],
+    text: "Moved to Lisbon, kept the Berlin salary, lost the Berlin coffee. Net positive. #remotework",
+    tags: ["remotework"],
     like_count: 155,
     reply_count: 29,
     liked_by_me: false,
   },
   {
-    id: 'p_8790',
-    author_id: 'yashj',
-    created_at: '2026-12-01T08:15',
+    id: "p_8790",
+    author_id: "yashj",
+    created_at: "2026-12-01T08:15",
     is_edited: false,
-    text: 'Deleted the work chat app off my phone on Friday. Checked my laptop eleven times on Saturday instead. Progress is not linear. #burnout',
-    tags: ['burnout'],
+    text: "Deleted the work chat app off my phone on Friday. Checked my laptop eleven times on Saturday instead. Progress is not linear. #burnout",
+    tags: ["burnout"],
     like_count: 58,
     reply_count: 9,
     liked_by_me: false,
   },
   {
-    id: 'p_8781',
-    author_id: 'dkimura',
-    created_at: '2026-11-30T22:05',
+    id: "p_8781",
+    author_id: "dkimura",
+    created_at: "2026-11-30T22:05",
     is_edited: false,
-    text: 'Turned off every badge count on every device. It took nine days to stop phantom-checking an empty home screen. #deepwork #attention',
-    tags: ['deepwork', 'attention'],
+    text: "Turned off every badge count on every device. It took nine days to stop phantom-checking an empty home screen. #deepwork #attention",
+    tags: ["deepwork", "attention"],
     like_count: 76,
     reply_count: 4,
     liked_by_me: false,
   },
   {
-    id: 'p_8772',
-    author_id: 'lenaortiz',
-    created_at: '2026-11-30T20:47',
+    id: "p_8772",
+    author_id: "lenaortiz",
+    created_at: "2026-11-30T20:47",
     is_edited: false,
-    text: 'The Maslach inventory is forty years old and still the clearest thing written on this: https://berkeley.edu/maslach-mbi — read it before you book another offsite. #burnout',
-    tags: ['burnout'],
+    text: "The Maslach inventory is forty years old and still the clearest thing written on this: https://berkeley.edu/maslach-mbi — read it before you book another offsite. #burnout",
+    tags: ["burnout"],
     like_count: 173,
     reply_count: 22,
     liked_by_me: false,
   },
   {
-    id: 'p_8777',
-    author_id: 'jpmalik',
-    created_at: '2026-11-30T16:40',
+    id: "p_8777",
+    author_id: "jpmalik",
+    created_at: "2026-11-30T16:40",
     is_edited: false,
-    text: 'Froze the release at 16:00 and went for a walk. The build was still green when I got back. #shipday #deepwork',
-    tags: ['shipday', 'deepwork'],
+    text: "Froze the release at 16:00 and went for a walk. The build was still green when I got back. #shipday #deepwork",
+    tags: ["shipday", "deepwork"],
     like_count: 120,
     reply_count: 11,
     liked_by_me: false,
   },
   {
-    id: 'p_8768',
-    author_id: 'claraiversen',
-    created_at: '2026-11-30T09:12',
+    id: "p_8768",
+    author_id: "claraiversen",
+    created_at: "2026-11-30T09:12",
     is_edited: true,
-    text: 'Our async writing culture only works because @jpmalik enforces the no-meeting-without-a-doc rule like a bouncer. #remotework #writing',
-    tags: ['remotework', 'writing'],
+    text: "Our async writing culture only works because @jpmalik enforces the no-meeting-without-a-doc rule like a bouncer. #remotework #writing",
+    tags: ["remotework", "writing"],
     like_count: 240,
     reply_count: 18,
     liked_by_me: false,
   },
   {
-    id: 'p_8755',
-    author_id: 'tobiasfrey',
-    created_at: '2026-11-30T12:10',
+    id: "p_8755",
+    author_id: "tobiasfrey",
+    created_at: "2026-11-30T12:10",
     is_edited: false,
-    text: 'Unlimited PTO is a cost-saving measure with a wellness poster taped to it. @rosewilde said it better last spring. #burnout #remotework',
-    tags: ['burnout', 'remotework'],
+    text: "Unlimited PTO is a cost-saving measure with a wellness poster taped to it. @rosewilde said it better last spring. #burnout #remotework",
+    tags: ["burnout", "remotework"],
     like_count: 612,
     reply_count: 140,
     liked_by_me: true,
   },
   {
-    id: 'p_8760',
-    author_id: 'lenaortiz',
-    created_at: '2026-11-29T19:30',
+    id: "p_8760",
+    author_id: "lenaortiz",
+    created_at: "2026-11-29T19:30",
     is_edited: false,
-    text: 'Reading in a cafe with the wifi switched off feels like cheating on my job. It is the job. #deepwork',
-    tags: ['deepwork'],
+    text: "Reading in a cafe with the wifi switched off feels like cheating on my job. It is the job. #deepwork",
+    tags: ["deepwork"],
     like_count: 92,
     reply_count: 3,
     liked_by_me: false,
   },
   {
-    id: 'p_8744',
-    author_id: 'samtadesse',
-    created_at: '2026-11-29T21:05',
+    id: "p_8744",
+    author_id: "samtadesse",
+    created_at: "2026-11-29T21:05",
     is_edited: false,
     text: 'The return-to-office mandate arrived as a "collaboration refresh". Nobody in the all-hands was fooled, least of all the person reading it out. #remotework',
-    tags: ['remotework'],
+    tags: ["remotework"],
     like_count: 702,
     reply_count: 211,
     liked_by_me: false,
   },
   {
-    id: 'p_8731',
-    author_id: 'amaraokafor',
-    created_at: '2026-11-29T16:30',
+    id: "p_8731",
+    author_id: "amaraokafor",
+    created_at: "2026-11-29T16:30",
     is_edited: false,
-    text: 'Six months into the sabbatical. I can read a novel again without reaching for my phone every nine minutes. #burnout #recovery',
-    tags: ['burnout', 'recovery'],
+    text: "Six months into the sabbatical. I can read a novel again without reaching for my phone every nine minutes. #burnout #recovery",
+    tags: ["burnout", "recovery"],
     like_count: 329,
     reply_count: 41,
     liked_by_me: false,
   },
   {
-    id: 'p_8702',
-    author_id: 'jpmalik',
-    created_at: '2026-11-28T10:05',
+    id: "p_8702",
+    author_id: "jpmalik",
+    created_at: "2026-11-28T10:05",
     is_edited: false,
     text: 'Wrote "rest is a deliverable" on the team charter and watched four people visibly relax. #burnout',
-    tags: ['burnout'],
+    tags: ["burnout"],
     like_count: 87,
     reply_count: 6,
     liked_by_me: false,
@@ -224,30 +239,30 @@ const POSTS = [
 ];
 
 const RAIL = [
-  { tag: 'burnout' },
-  { tag: 'remotework' },
-  { tag: 'deepwork' },
-  { tag: 'shipday' },
-  { tag: 'typography' },
-  { tag: 'nightshift', unknown: true },
+  { tag: "burnout" },
+  { tag: "remotework" },
+  { tag: "deepwork" },
+  { tag: "shipday" },
+  { tag: "typography" },
+  { tag: "nightshift", unknown: true },
 ];
 
-const UNREACHABLE_TAG = 'nightshift';
+const UNREACHABLE_TAG = "nightshift";
 
 function stampOf(iso) {
   return {
-    date: iso.slice(8, 10) + ' ' + MONTHS[Number(iso.slice(5, 7)) - 1],
+    date: iso.slice(8, 10) + " " + MONTHS[Number(iso.slice(5, 7)) - 1],
     time: iso.slice(11, 16),
   };
 }
 
 function relativeOf(iso) {
   const mins = Math.max(1, Math.round((NOW.getTime() - new Date(iso).getTime()) / 60000));
-  if (mins < 60) return mins + 'm ago';
+  if (mins < 60) return mins + "m ago";
   const hours = Math.round(mins / 60);
-  if (hours < 24) return hours + 'h ago';
+  if (hours < 24) return hours + "h ago";
   const days = Math.round(hours / 24);
-  return days + 'd ago';
+  return days + "d ago";
 }
 
 export default function Screen() {
@@ -258,12 +273,12 @@ export default function Screen() {
   const accent = brand.accentColor;
   const radius = brand.radius;
 
-  const [activeTag, setActiveTag] = React.useState('burnout');
-  const [query, setQuery] = React.useState('');
-  const [status, setStatus] = React.useState('loading');
+  const [activeTag, setActiveTag] = React.useState("burnout");
+  const [query, setQuery] = React.useState("");
+  const [status, setStatus] = React.useState("loading");
   const [loadToken, setLoadToken] = React.useState(0);
   const [stale, setStale] = React.useState(true);
-  const [syncedAt, setSyncedAt] = React.useState('14:03');
+  const [syncedAt, setSyncedAt] = React.useState("14:03");
   const [likeError, setLikeError] = React.useState(null);
   const failedTags = React.useRef([]);
   const likeAttempts = React.useRef([]);
@@ -277,13 +292,13 @@ export default function Screen() {
   });
 
   React.useEffect(() => {
-    setStatus('loading');
+    setStatus("loading");
     const timer = setTimeout(() => {
       if (activeTag === UNREACHABLE_TAG && failedTags.current.indexOf(activeTag) === -1) {
         failedTags.current.push(activeTag);
-        setStatus('error');
+        setStatus("error");
       } else {
-        setStatus('ready');
+        setStatus("ready");
       }
     }, 420);
     return () => clearTimeout(timer);
@@ -292,9 +307,9 @@ export default function Screen() {
   const tagPosts = React.useMemo(
     () =>
       POSTS.filter((p) => p.tags.indexOf(activeTag) !== -1).sort((a, b) =>
-        a.created_at < b.created_at ? 1 : -1
+        a.created_at < b.created_at ? 1 : -1,
       ),
-    [activeTag]
+    [activeTag],
   );
 
   const needle = query.trim().toLowerCase();
@@ -318,7 +333,7 @@ export default function Screen() {
     tagPosts.forEach((p) =>
       p.tags.forEach((t) => {
         if (t !== activeTag) counts[t] = (counts[t] || 0) + 1;
-      })
+      }),
     );
     return Object.keys(counts)
       .map((t) => ({ tag: t, count: counts[t] }))
@@ -340,14 +355,14 @@ export default function Screen() {
 
   function openTag(tag) {
     setLikeError(null);
-    setQuery('');
+    setQuery("");
     setActiveTag(tag);
   }
 
   function refresh() {
     setLikeError(null);
     setStale(false);
-    setSyncedAt('14:12');
+    setSyncedAt("14:12");
     setLoadToken((n) => n + 1);
   }
 
@@ -371,17 +386,17 @@ export default function Screen() {
     });
   }
 
-  const rule = 'color-mix(in srgb, ' + ink + ' 16%, transparent)';
-  const wash = 'color-mix(in srgb, ' + ink + ' 5%, transparent)';
-  const skeleton = 'color-mix(in srgb, ' + ink + ' 10%, transparent)';
+  const rule = "color-mix(in srgb, " + ink + " 16%, transparent)";
+  const wash = "color-mix(in srgb, " + ink + " 5%, transparent)";
+  const skeleton = "color-mix(in srgb, " + ink + " 10%, transparent)";
 
-  const labelCls = 'text-[11px] uppercase tracking-[0.18em] font-semibold';
+  const labelCls = "text-[11px] uppercase tracking-[0.18em] font-semibold";
 
   function renderBody(text, key) {
     const parts = text.split(/(https?:\/\/[^\s]+|@[A-Za-z0-9_]+|#[A-Za-z0-9_]+)/g);
     return parts.map((part, i) => {
       if (!part) return null;
-      const k = key + '-' + i;
+      const k = key + "-" + i;
       if (/^https?:\/\//.test(part)) {
         return (
           <a
@@ -396,14 +411,14 @@ export default function Screen() {
           </a>
         );
       }
-      if (part.charAt(0) === '@') {
+      if (part.charAt(0) === "@") {
         const handle = part.slice(1);
         if (USERS[handle]) {
           return (
             <button
               key={k}
               type="button"
-              onClick={() => navigate('profile')}
+              onClick={() => navigate("profile")}
               className="ob-focus inline font-semibold underline decoration-2 underline-offset-2"
               style={{ color: ink }}
             >
@@ -413,7 +428,7 @@ export default function Screen() {
         }
         return <React.Fragment key={k}>{part}</React.Fragment>;
       }
-      if (part.charAt(0) === '#') {
+      if (part.charAt(0) === "#") {
         const t = part.slice(1).toLowerCase();
         const isActive = t === activeTag;
         return (
@@ -424,7 +439,7 @@ export default function Screen() {
             className="ob-focus inline font-semibold underline decoration-2 underline-offset-2"
             style={{
               color: ink,
-              backgroundColor: isActive ? wash : 'transparent',
+              backgroundColor: isActive ? wash : "transparent",
             }}
           >
             {part}
@@ -443,7 +458,7 @@ export default function Screen() {
     return (
       <li
         className="ob-row ob-enter border-t"
-        style={{ borderColor: rule, animationDelay: Math.min(index, 6) * 25 + 'ms' }}
+        style={{ borderColor: rule, animationDelay: Math.min(index, 6) * 25 + "ms" }}
       >
         <article className="grid grid-cols-1 gap-x-5 gap-y-2 px-4 py-4 sm:grid-cols-[92px_minmax(0,1fr)] sm:px-6">
           <div className="tabular-nums" style={{ color: muted }}>
@@ -452,7 +467,7 @@ export default function Screen() {
             </div>
             <div className="text-[12px] leading-5">{st.time}</div>
             <div className="mt-1 text-[10px] uppercase tracking-[0.14em]">
-              {post.id.replace('p_', 'P-')}
+              {post.id.replace("p_", "P-")}
             </div>
           </div>
 
@@ -460,7 +475,7 @@ export default function Screen() {
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
               <button
                 type="button"
-                onClick={() => navigate('profile')}
+                onClick={() => navigate("profile")}
                 className="ob-focus text-[15px] font-bold tracking-tight"
                 style={{ color: ink }}
               >
@@ -468,7 +483,7 @@ export default function Screen() {
               </button>
               <button
                 type="button"
-                onClick={() => navigate('profile')}
+                onClick={() => navigate("profile")}
                 className="ob-focus text-[13px]"
                 style={{ color: muted }}
               >
@@ -482,11 +497,11 @@ export default function Screen() {
               </span>
               {isMine ? (
                 <Badge
-                  className={labelCls + ' px-1.5 py-0.5'}
+                  className={labelCls + " px-1.5 py-0.5"}
                   style={{
                     backgroundColor: paper,
                     color: ink,
-                    border: '1px solid ' + ink,
+                    border: "1px solid " + ink,
                     borderRadius: radius,
                   }}
                 >
@@ -495,11 +510,11 @@ export default function Screen() {
               ) : null}
               {post.is_edited ? (
                 <Badge
-                  className={labelCls + ' px-1.5 py-0.5'}
+                  className={labelCls + " px-1.5 py-0.5"}
                   style={{
                     backgroundColor: wash,
                     color: ink,
-                    border: '1px solid ' + rule,
+                    border: "1px solid " + rule,
                     borderRadius: radius,
                   }}
                 >
@@ -508,10 +523,7 @@ export default function Screen() {
               ) : null}
             </div>
 
-            <p
-              className="mt-2 max-w-[68ch] text-[15px] leading-[1.55]"
-              style={{ color: ink }}
-            >
+            <p className="mt-2 max-w-[68ch] text-[15px] leading-[1.55]" style={{ color: ink }}>
               {renderBody(post.text, post.id)}
             </p>
 
@@ -523,28 +535,28 @@ export default function Screen() {
                 className="ob-focus inline-flex h-9 min-w-[104px] items-center justify-center gap-1.5 px-3 text-[12px] font-semibold uppercase tracking-[0.12em] tabular-nums transition-colors"
                 style={{
                   borderRadius: radius,
-                  border: '2px solid ' + ink,
+                  border: "2px solid " + ink,
                   backgroundColor: like.liked ? ink : paper,
                   color: like.liked ? paper : ink,
                 }}
               >
                 {like.liked ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : null}
-                <span>{like.liked ? 'Liked' : 'Like'}</span>
-                <span>{like.count.toLocaleString('en-US')}</span>
+                <span>{like.liked ? "Liked" : "Like"}</span>
+                <span>{like.count.toLocaleString("en-US")}</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => navigate('post-detail')}
+                onClick={() => navigate("post-detail")}
                 className="ob-focus inline-flex h-9 items-center gap-1.5 px-3 text-[12px] font-semibold uppercase tracking-[0.12em] tabular-nums transition-colors"
                 style={{
                   borderRadius: radius,
-                  border: '2px solid ' + rule,
+                  border: "2px solid " + rule,
                   backgroundColor: paper,
                   color: ink,
                 }}
               >
-                <span>{post.reply_count.toLocaleString('en-US')} replies</span>
+                <span>{post.reply_count.toLocaleString("en-US")} replies</span>
                 <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
@@ -554,19 +566,29 @@ export default function Screen() {
                 className="ob-enter mt-3 flex max-w-[60ch] items-start gap-2 border-l-2 py-2 pl-3"
                 style={{ borderColor: accent, backgroundColor: wash }}
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" style={{ color: accent }} aria-hidden="true" />
+                <AlertCircle
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                  style={{ color: accent }}
+                  aria-hidden="true"
+                />
                 <div>
                   <p className="text-[13px] font-semibold" style={{ color: ink }}>
                     Your like did not register
                   </p>
                   <p className="mt-0.5 text-[13px] leading-5" style={{ color: muted }}>
-                    The like service did not answer for P-8744. The count below is unchanged — send it again.
+                    The like service did not answer for P-8744. The count below is unchanged — send
+                    it again.
                   </p>
                   <button
                     type="button"
                     onClick={() => toggleLike(post.id)}
                     className="ob-focus mt-2 inline-flex h-8 items-center px-3 text-[11px] font-semibold uppercase tracking-[0.14em]"
-                    style={{ borderRadius: radius, border: '2px solid ' + ink, color: ink, backgroundColor: paper }}
+                    style={{
+                      borderRadius: radius,
+                      border: "2px solid " + ink,
+                      color: ink,
+                      backgroundColor: paper,
+                    }}
                   >
                     Send the like again
                   </button>
@@ -580,13 +602,15 @@ export default function Screen() {
   }
 
   const stats = [
-    { label: 'Posts', value: String(tagPosts.length), hint: 'public, text only' },
-    { label: 'Contributors', value: String(contributorCount), hint: 'distinct authors' },
-    { label: 'Likes on topic', value: totalLikes.toLocaleString('en-US'), hint: 'live count' },
+    { label: "Posts", value: String(tagPosts.length), hint: "public, text only" },
+    { label: "Contributors", value: String(contributorCount), hint: "distinct authors" },
+    { label: "Likes on topic", value: totalLikes.toLocaleString("en-US"), hint: "live count" },
     {
-      label: 'Newest post',
-      value: tagPosts.length ? relativeOf(tagPosts[0].created_at) : '—',
-      hint: tagPosts.length ? stampOf(tagPosts[0].created_at).date + ' · ' + stampOf(tagPosts[0].created_at).time : 'nothing filed yet',
+      label: "Newest post",
+      value: tagPosts.length ? relativeOf(tagPosts[0].created_at) : "—",
+      hint: tagPosts.length
+        ? stampOf(tagPosts[0].created_at).date + " · " + stampOf(tagPosts[0].created_at).time
+        : "nothing filed yet",
     },
   ];
 
@@ -594,11 +618,11 @@ export default function Screen() {
     <div
       className="min-h-full"
       style={{
-        '--ob-ink': ink,
-        '--ob-accent': accent,
-        '--ob-rule': rule,
-        '--ob-wash': wash,
-        '--ob-skeleton': skeleton,
+        "--ob-ink": ink,
+        "--ob-accent": accent,
+        "--ob-rule": rule,
+        "--ob-wash": wash,
+        "--ob-skeleton": skeleton,
         backgroundColor: paper,
         fontFamily: brand.fontBody,
         color: ink,
@@ -631,7 +655,7 @@ export default function Screen() {
             >
               <span
                 className="inline-flex h-10 w-10 items-center justify-center text-[24px] sm:h-12 sm:w-12 sm:text-[28px]"
-                style={{ border: '2px solid ' + ink, color: accent, borderRadius: radius }}
+                style={{ border: "2px solid " + ink, color: accent, borderRadius: radius }}
               >
                 #
               </span>
@@ -646,14 +670,23 @@ export default function Screen() {
             <Button
               onClick={refresh}
               className="ob-focus h-9 px-4 text-[11px] font-semibold uppercase tracking-[0.14em]"
-              style={{ backgroundColor: ink, color: paper, borderRadius: radius, border: '2px solid ' + ink }}
+              style={{
+                backgroundColor: ink,
+                color: paper,
+                borderRadius: radius,
+                border: "2px solid " + ink,
+              }}
             >
               Refresh index
             </Button>
           </div>
         </div>
 
-        <div className="mt-5 flex items-center gap-2 overflow-x-auto pb-1" role="group" aria-label="Switch topic">
+        <div
+          className="mt-5 flex items-center gap-2 overflow-x-auto pb-1"
+          role="group"
+          aria-label="Switch topic"
+        >
           {RAIL.map((r) => {
             const count = POSTS.filter((p) => p.tags.indexOf(r.tag) !== -1).length;
             const isActive = r.tag === activeTag;
@@ -662,17 +695,17 @@ export default function Screen() {
                 key={r.tag}
                 type="button"
                 onClick={() => openTag(r.tag)}
-                aria-current={isActive ? 'true' : undefined}
+                aria-current={isActive ? "true" : undefined}
                 className="ob-chip ob-focus inline-flex h-9 shrink-0 items-center gap-2 px-3 text-[12px] font-semibold tabular-nums"
                 style={{
-                  border: '2px solid ' + (isActive ? ink : rule),
+                  border: "2px solid " + (isActive ? ink : rule),
                   backgroundColor: isActive ? ink : paper,
                   color: isActive ? paper : ink,
                   borderRadius: radius,
                 }}
               >
                 <span>#{r.tag}</span>
-                <span style={{ color: isActive ? paper : muted }}>{r.unknown ? '—' : count}</span>
+                <span style={{ color: isActive ? paper : muted }}>{r.unknown ? "—" : count}</span>
               </button>
             );
           })}
@@ -683,13 +716,18 @@ export default function Screen() {
             <div
               key={s.label}
               className={
-                'border-t-2 md:border-t-0 ' +
-                (i % 2 === 1 ? 'border-l-2 ' : '') +
-                (i > 0 ? 'md:border-l-2' : '')
+                "border-t-2 md:border-t-0 " +
+                (i % 2 === 1 ? "border-l-2 " : "") +
+                (i > 0 ? "md:border-l-2" : "")
               }
               style={{ borderColor: rule }}
             >
-              <Stat label={s.label} value={s.value} hint={s.hint} className="px-4 py-4 tabular-nums" />
+              <Stat
+                label={s.label}
+                value={s.value}
+                hint={s.hint}
+                className="px-4 py-4 tabular-nums"
+              />
             </div>
           ))}
         </div>
@@ -717,12 +755,17 @@ export default function Screen() {
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="author, handle or phrase"
                   className="ob-focus h-10 w-full pl-9 pr-10 text-[14px]"
-                  style={{ border: '2px solid ' + ink, borderRadius: radius, backgroundColor: paper, color: ink }}
+                  style={{
+                    border: "2px solid " + ink,
+                    borderRadius: radius,
+                    backgroundColor: paper,
+                    color: ink,
+                  }}
                 />
                 {query ? (
                   <button
                     type="button"
-                    onClick={() => setQuery('')}
+                    onClick={() => setQuery("")}
                     aria-label="Clear the search box"
                     className="ob-focus absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center"
                     style={{ color: ink, borderRadius: radius }}
@@ -733,13 +776,16 @@ export default function Screen() {
               </div>
             </form>
 
-            <p className="flex items-center gap-1.5 pb-2 text-[12px] tabular-nums" style={{ color: muted }}>
+            <p
+              className="flex items-center gap-1.5 pb-2 text-[12px] tabular-nums"
+              style={{ color: muted }}
+            >
               <Clock className="h-3.5 w-3.5" aria-hidden="true" />
               Reverse-chronological · newest first
             </p>
           </div>
 
-          {stale && status !== 'loading' ? (
+          {stale && status !== "loading" ? (
             <div
               className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2.5 sm:px-6"
               style={{ borderColor: rule, backgroundColor: wash }}
@@ -764,11 +810,13 @@ export default function Screen() {
               Posts tagged #{activeTag}
             </h2>
             <p className="text-[12px] tabular-nums" style={{ color: muted }}>
-              {status === 'ready' ? visible.length + ' of ' + tagPosts.length + ' shown' : 'reading index…'}
+              {status === "ready"
+                ? visible.length + " of " + tagPosts.length + " shown"
+                : "reading index…"}
             </p>
           </div>
 
-          {status === 'loading' ? (
+          {status === "loading" ? (
             <div aria-live="polite">
               <p className="sr-only">Loading posts tagged {activeTag}.</p>
               <ul className="list-none">
@@ -778,8 +826,14 @@ export default function Screen() {
                       <div className="ob-pulse h-3 w-16" style={{ backgroundColor: skeleton }} />
                       <div className="space-y-2">
                         <div className="ob-pulse h-3 w-48" style={{ backgroundColor: skeleton }} />
-                        <div className="ob-pulse h-3 w-full max-w-[52ch]" style={{ backgroundColor: skeleton }} />
-                        <div className="ob-pulse h-3 w-full max-w-[38ch]" style={{ backgroundColor: skeleton }} />
+                        <div
+                          className="ob-pulse h-3 w-full max-w-[52ch]"
+                          style={{ backgroundColor: skeleton }}
+                        />
+                        <div
+                          className="ob-pulse h-3 w-full max-w-[38ch]"
+                          style={{ backgroundColor: skeleton }}
+                        />
                       </div>
                     </div>
                   </li>
@@ -788,7 +842,7 @@ export default function Screen() {
             </div>
           ) : null}
 
-          {status === 'error' ? (
+          {status === "error" ? (
             <div className="border-t px-4 py-10 sm:px-6" style={{ borderColor: rule }}>
               <div
                 className="ob-enter max-w-[62ch] border-l-2 py-4 pl-4"
@@ -801,21 +855,32 @@ export default function Screen() {
                   We could not read the posts filed under #{activeTag}
                 </h3>
                 <p className="mt-2 text-[14px] leading-6" style={{ color: muted }}>
-                  The hashtag index timed out after ten seconds. Nothing was lost — your search text is still in
-                  the box. Try the request again, or pick another topic from the strip above.
+                  The hashtag index timed out after ten seconds. Nothing was lost — your search text
+                  is still in the box. Try the request again, or pick another topic from the strip
+                  above.
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Button
                     onClick={() => setLoadToken((n) => n + 1)}
                     className="ob-focus h-10 px-5 text-[12px] font-semibold uppercase tracking-[0.14em]"
-                    style={{ backgroundColor: ink, color: paper, borderRadius: radius, border: '2px solid ' + ink }}
+                    style={{
+                      backgroundColor: ink,
+                      color: paper,
+                      borderRadius: radius,
+                      border: "2px solid " + ink,
+                    }}
                   >
                     Try again
                   </Button>
                   <Button
-                    onClick={() => openTag('burnout')}
+                    onClick={() => openTag("burnout")}
                     className="ob-focus h-10 px-5 text-[12px] font-semibold uppercase tracking-[0.14em]"
-                    style={{ backgroundColor: paper, color: ink, borderRadius: radius, border: '2px solid ' + ink }}
+                    style={{
+                      backgroundColor: paper,
+                      color: ink,
+                      borderRadius: radius,
+                      border: "2px solid " + ink,
+                    }}
                   >
                     Go to #burnout
                   </Button>
@@ -824,20 +889,25 @@ export default function Screen() {
             </div>
           ) : null}
 
-          {status === 'ready' && tagPosts.length === 0 ? (
+          {status === "ready" && tagPosts.length === 0 ? (
             <div className="border-t px-4 py-12 sm:px-6" style={{ borderColor: rule }}>
               <Empty
-                title={'No posts carry #' + activeTag + ' yet'}
+                title={"No posts carry #" + activeTag + " yet"}
                 description={
-                  'This topic is watched but empty. The moment someone publishes a thought with #' +
+                  "This topic is watched but empty. The moment someone publishes a thought with #" +
                   activeTag +
-                  ', it lands here, newest first.'
+                  ", it lands here, newest first."
                 }
                 action={
                   <Button
-                    onClick={() => navigate('home')}
+                    onClick={() => navigate("home")}
                     className="ob-focus h-10 px-5 text-[12px] font-semibold uppercase tracking-[0.14em]"
-                    style={{ backgroundColor: ink, color: paper, borderRadius: radius, border: '2px solid ' + ink }}
+                    style={{
+                      backgroundColor: ink,
+                      color: paper,
+                      borderRadius: radius,
+                      border: "2px solid " + ink,
+                    }}
                   >
                     Open the explore feed
                   </Button>
@@ -846,20 +916,25 @@ export default function Screen() {
             </div>
           ) : null}
 
-          {status === 'ready' && tagPosts.length > 0 && visible.length === 0 ? (
+          {status === "ready" && tagPosts.length > 0 && visible.length === 0 ? (
             <div className="border-t px-4 py-12 sm:px-6" style={{ borderColor: rule }}>
               <Empty
-                title={'Nothing in #' + activeTag + ' matches “' + query.trim() + '”'}
+                title={"Nothing in #" + activeTag + " matches “" + query.trim() + "”"}
                 description={
-                  'All ' +
+                  "All " +
                   tagPosts.length +
-                  ' posts under this topic were checked for that author, handle and phrase. Clear the search to read the whole topic.'
+                  " posts under this topic were checked for that author, handle and phrase. Clear the search to read the whole topic."
                 }
                 action={
                   <Button
-                    onClick={() => setQuery('')}
+                    onClick={() => setQuery("")}
                     className="ob-focus h-10 px-5 text-[12px] font-semibold uppercase tracking-[0.14em]"
-                    style={{ backgroundColor: ink, color: paper, borderRadius: radius, border: '2px solid ' + ink }}
+                    style={{
+                      backgroundColor: ink,
+                      color: paper,
+                      borderRadius: radius,
+                      border: "2px solid " + ink,
+                    }}
                   >
                     Clear the search
                   </Button>
@@ -868,7 +943,7 @@ export default function Screen() {
             </div>
           ) : null}
 
-          {status === 'ready' && visible.length > 0 ? (
+          {status === "ready" && visible.length > 0 ? (
             <ul className="list-none">
               {visible.map((p, i) => (
                 <PostRow key={p.id} post={p} index={i} />
@@ -876,13 +951,13 @@ export default function Screen() {
             </ul>
           ) : null}
 
-          {status === 'ready' && visible.length > 0 ? (
+          {status === "ready" && visible.length > 0 ? (
             <p
               className="border-t px-4 py-6 text-[12px] tabular-nums sm:px-6"
               style={{ borderColor: rule, color: muted }}
             >
-              End of #{activeTag} — {visible.length} post{visible.length === 1 ? '' : 's'} filed since{' '}
-              {stampOf(visible[visible.length - 1].created_at).date}.
+              End of #{activeTag} — {visible.length} post{visible.length === 1 ? "" : "s"} filed
+              since {stampOf(visible[visible.length - 1].created_at).date}.
             </p>
           ) : null}
         </main>
@@ -931,13 +1006,13 @@ export default function Screen() {
                 <Table className="mt-3 w-full text-left tabular-nums">
                   <THead>
                     <TR className="border-b-2" style={{ borderColor: ink }}>
-                      <TH className={labelCls + ' pb-2'} style={{ color: muted }}>
+                      <TH className={labelCls + " pb-2"} style={{ color: muted }}>
                         Author
                       </TH>
-                      <TH className={labelCls + ' pb-2 text-right'} style={{ color: muted }}>
+                      <TH className={labelCls + " pb-2 text-right"} style={{ color: muted }}>
                         Posts
                       </TH>
-                      <TH className={labelCls + ' pb-2 text-right'} style={{ color: muted }}>
+                      <TH className={labelCls + " pb-2 text-right"} style={{ color: muted }}>
                         Likes
                       </TH>
                     </TR>
@@ -948,15 +1023,21 @@ export default function Screen() {
                         <TD className="py-2">
                           <button
                             type="button"
-                            onClick={() => navigate('profile')}
+                            onClick={() => navigate("profile")}
                             className="ob-focus flex items-center gap-2 text-left"
                           >
                             <Avatar name={USERS[c.author_id].display_name} className="h-6 w-6" />
                             <span>
-                              <span className="block text-[13px] font-semibold leading-4" style={{ color: ink }}>
+                              <span
+                                className="block text-[13px] font-semibold leading-4"
+                                style={{ color: ink }}
+                              >
                                 {USERS[c.author_id].display_name}
                               </span>
-                              <span className="block text-[11px] leading-4" style={{ color: muted }}>
+                              <span
+                                className="block text-[11px] leading-4"
+                                style={{ color: muted }}
+                              >
                                 @{USERS[c.author_id].username}
                               </span>
                             </span>
@@ -966,7 +1047,7 @@ export default function Screen() {
                           {c.posts}
                         </TD>
                         <TD className="py-2 text-right text-[13px]" style={{ color: ink }}>
-                          {c.likes.toLocaleString('en-US')}
+                          {c.likes.toLocaleString("en-US")}
                         </TD>
                       </TR>
                     ))}
@@ -988,11 +1069,12 @@ export default function Screen() {
                 About this page
               </h2>
               <p className="mt-2 max-w-[42ch] text-[13px] leading-5" style={{ color: muted }}>
-                Only public, plain-text posts are indexed. Likes you add here are recorded against your account.
+                Only public, plain-text posts are indexed. Likes you add here are recorded against
+                your account.
               </p>
               <button
                 type="button"
-                onClick={() => navigate('privacy-policy')}
+                onClick={() => navigate("privacy-policy")}
                 className="ob-focus mt-2 text-[13px] font-semibold underline decoration-2 underline-offset-2"
                 style={{ color: ink }}
               >
