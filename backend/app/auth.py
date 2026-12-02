@@ -23,6 +23,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import errors
 from app.api_model import ApiModel
 from app.database import get_db
 from app.models import User
@@ -139,11 +140,25 @@ def current_user(
     return user
 
 
-@router.post("/login")
+@router.post(
+    "/login",
+    responses={
+        errors.INVALID_CREDENTIALS.status_code: {
+            "description": errors.INVALID_CREDENTIALS.message,
+        },
+    },
+)
 def login(body: LoginRequest, session: Annotated[Session, Depends(get_db)]) -> LoginResponse:
+    """Verify the email/password pair (AC-005) and hand back the same opaque token
+    /auth/signup issues. Any mismatch - unknown email or wrong password - raises the
+    same generic error (AC-006, NFR-003), never revealing which field was wrong.
+    """
     user = find_user(session, body.email.strip())
     if user is None or not verify_password(body.password, user.password_hash or ""):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password.")
+        raise HTTPException(
+            errors.INVALID_CREDENTIALS.status_code,
+            errors.INVALID_CREDENTIALS.message,
+        )
     return LoginResponse(token=issue_token(user))
 
 

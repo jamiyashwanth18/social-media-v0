@@ -18,6 +18,11 @@ function switchToSignup() {
   fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
 }
 
+function fillSigninForm({ email, password }: { email: string; password: string }) {
+  fireEvent.change(screen.getByLabelText("Email address"), { target: { value: email } });
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: password } });
+}
+
 function fillSignupForm({
   email,
   username,
@@ -119,5 +124,48 @@ describe("Signin screen — sign-up form", () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Email address")).toHaveAttribute("aria-invalid", "true");
     expect(postSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("Signin screen — sign-in form", () => {
+  it("[AC-005] signs in with the correct email and password and goes to the home feed", async () => {
+    const token = crypto.randomUUID();
+    vi.spyOn(api, "POST").mockResolvedValue({
+      data: { token },
+      error: undefined,
+      response: { status: 200 } as Response,
+    } as never);
+
+    renderScreen();
+    fillSigninForm({ email: "registered@example.com", password: "a-long-enough-password" });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await waitFor(() => {
+      expect(api.POST).toHaveBeenCalledWith("/auth/login", {
+        body: { email: "registered@example.com", password: "a-long-enough-password" },
+      });
+    });
+    await waitFor(() => expect(getSessionToken()).toBe(token));
+  });
+
+  it("[AC-006] shows a single generic invalid-credentials message on mismatch", async () => {
+    vi.spyOn(api, "POST").mockResolvedValue({
+      data: undefined,
+      error: undefined,
+      response: { status: 401 } as Response,
+    } as never);
+
+    renderScreen();
+    fillSigninForm({ email: "unknown@example.com", password: "whatever-password" });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByText("That email and password do not match an account."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/email/i, { selector: "#corp-email-error" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/password/i, { selector: "#corp-password-error" }),
+    ).not.toBeInTheDocument();
+    expect(getSessionToken()).toBeNull();
   });
 });

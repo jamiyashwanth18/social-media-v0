@@ -13,7 +13,7 @@ from fastapi import HTTPException
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app.auth import find_user, find_user_by_username, verify_password
+from app.auth import LoginRequest, find_user, find_user_by_username, login, verify_password
 from app.database import Base
 from app.routers.signup import signup
 from app.schemas import SignupRequest
@@ -107,3 +107,43 @@ def test_find_user_by_username_finds_a_created_account(session: Session) -> None
 
     assert find_user_by_username(session, "lookupuser") is not None
     assert find_user_by_username(session, "nobody") is None
+
+
+def test_ac005_signs_in_with_the_correct_email_and_password(session: Session) -> None:
+    pw = _pw()
+    signup(SignupRequest(email="signin@example.com", username="signin", password=pw), session)
+
+    response = login(LoginRequest(email="signin@example.com", password=pw), session)
+
+    assert response.token
+
+
+def test_ac006_rejects_an_unknown_email(session: Session) -> None:
+    with pytest.raises(HTTPException) as excinfo:
+        login(LoginRequest(email="nobody@example.com", password=_pw()), session)
+
+    assert excinfo.value.status_code == 401
+    assert excinfo.value.detail == "Incorrect email or password."
+
+
+def test_ac006_rejects_a_wrong_password_with_the_same_generic_message(session: Session) -> None:
+    signup(SignupRequest(email="wrongpw@example.com", username="wrongpw", password=_pw()), session)
+
+    with pytest.raises(HTTPException) as excinfo:
+        login(LoginRequest(email="wrongpw@example.com", password=_pw()), session)
+
+    assert excinfo.value.status_code == 401
+    assert excinfo.value.detail == "Incorrect email or password."
+
+
+def test_ac006_nfr003_unknown_email_and_wrong_password_share_one_message(
+    session: Session,
+) -> None:
+    signup(SignupRequest(email="samemsg@example.com", username="samemsg", password=_pw()), session)
+
+    with pytest.raises(HTTPException) as unknown_email:
+        login(LoginRequest(email="nosuchaccount@example.com", password=_pw()), session)
+    with pytest.raises(HTTPException) as wrong_password:
+        login(LoginRequest(email="samemsg@example.com", password=_pw()), session)
+
+    assert unknown_email.value.detail == wrong_password.value.detail

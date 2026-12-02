@@ -182,3 +182,73 @@ def test_tc023_password_never_returned_by_any_api_response_after_signup(
     profile_response = client.get(f"/users/{username}")
     assert profile_response.status_code == 200, profile_response.text
     assert _no_secret_leaked(profile_response.json(), pw)
+
+
+# US-002.3: sign-in endpoint integration tests (AC-005, AC-006) for POST /auth/login,
+# named with their test case IDs.
+
+
+def test_tc001_successful_sign_in_with_correct_email_and_password(
+    client: TestClient, db_session: Session
+) -> None:
+    email = _email()
+    pw = secrets.token_urlsafe(16)
+    ensure_user(db_session, email=email, password=pw, role=USER_ROLE)
+
+    body = expect(client.post("/auth/login", json={"email": email, "password": pw}), 200)
+
+    assert isinstance(body.get("token"), str)
+    assert body["token"]
+
+
+def test_tc003_sign_in_rejected_with_wrong_password(
+    client: TestClient, db_session: Session
+) -> None:
+    email = _email()
+    pw = secrets.token_urlsafe(16)
+    ensure_user(db_session, email=email, password=pw, role=USER_ROLE)
+
+    response = client.post(
+        "/auth/login", json={"email": email, "password": secrets.token_urlsafe(16)}
+    )
+
+    assert response.status_code == 401, response.text
+    body = response.json()
+    message = str(body).lower()
+    assert email.lower() not in message
+    assert "password" not in message
+
+
+def test_tc004_sign_in_rejected_with_unknown_email(client: TestClient) -> None:
+    unknown_email = f"unknown-{uuid4().hex[:12]}@example.com"
+
+    response = client.post(
+        "/auth/login", json={"email": unknown_email, "password": secrets.token_urlsafe(16)}
+    )
+
+    assert response.status_code == 401, response.text
+    body = response.json()
+    message = str(body).lower()
+    assert unknown_email.lower() not in message
+    assert "unknown" not in message
+    assert "exist" not in message
+
+
+def test_tc005_generic_error_message_identical_for_wrong_email_and_wrong_password(
+    client: TestClient, db_session: Session
+) -> None:
+    email = _email()
+    pw = secrets.token_urlsafe(16)
+    ensure_user(db_session, email=email, password=pw, role=USER_ROLE)
+    unknown_email = f"unknown-{uuid4().hex[:12]}@example.com"
+
+    wrong_password_response = client.post(
+        "/auth/login", json={"email": email, "password": secrets.token_urlsafe(16)}
+    )
+    unknown_email_response = client.post(
+        "/auth/login", json={"email": unknown_email, "password": secrets.token_urlsafe(16)}
+    )
+
+    assert wrong_password_response.status_code == 401, wrong_password_response.text
+    assert unknown_email_response.status_code == 401, unknown_email_response.text
+    assert wrong_password_response.json() == unknown_email_response.json()

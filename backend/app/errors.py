@@ -29,3 +29,10 @@ USERNAME_ALREADY_REGISTERED = ApiError(
     status.HTTP_409_CONFLICT,
     "This username is already taken.",
 )
+
+# POST /auth/login (AC-006, NFR-003): the email/password combination does not match any
+# account. One message for both causes, so the response never reveals which field was wrong.
+INVALID_CREDENTIALS = ApiError(
+    status.HTTP_401_UNAUTHORIZED,
+    "Incorrect email or password.",
+)

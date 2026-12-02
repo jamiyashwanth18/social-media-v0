@@ -12,6 +12,7 @@
           "Auth"
         ],
         "summary": "Login",
+        "description": "Verify the email/password pair (AC-005) and hand back the same opaque token\n/auth/signup issues. Any mismatch - unknown email or wrong password - raises the\nsame generic error (AC-006, NFR-003), never revealing which field was wrong.",
         "operationId": "login_auth_login_post",
         "requestBody": {
           "content": {
@@ -33,6 +34,9 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Incorrect email or password."
           },
           "422": {
             "description": "Validation Error",

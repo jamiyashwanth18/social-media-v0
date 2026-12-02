@@ -52,12 +52,6 @@ const FEED = [
   },
 ];
 
-const REGISTERED = [
-  { email: "marta@ritter.works", username: "mritter" },
-  { email: "devon@okafor.dev", username: "devonokafor" },
-  { email: "hanneke@vandenberg.nl", username: "hannekev" },
-];
-
 const TAKEN_USERNAMES = ["mritter", "devonokafor", "hannekev", "psorensen", "ivanlorca", "admin"];
 const MIN_PASSWORD = 8;
 
@@ -111,15 +105,30 @@ export default function Screen() {
     }
 
     if (mode === "signin") {
-      const account = REGISTERED.find((a) => a.email === mail);
-      if (!account || password.length < MIN_PASSWORD) {
-        setErrors({});
-        setFormError("That email and password do not match an account.");
-        return;
-      }
+      // AC-005/AC-006 — the account is checked through the generated client. The
+      // server is the source of truth: a mismatch on either field is shown with the
+      // same single generic message (NFR-003), never naming which field was wrong.
       setErrors({});
       setFormError(null);
-      setSignedIn({ email: mail, username: account.username });
+      setSubmitting(true);
+      try {
+        const { data, response } = await api.POST("/auth/login", {
+          body: { email: mail, password },
+        });
+
+        if (response.status !== 200 || !data) {
+          setFormError("That email and password do not match an account.");
+          return;
+        }
+
+        setSessionToken(data.token);
+        setFormError(null);
+        navigate("home");
+      } catch {
+        setFormError("That email and password do not match an account.");
+      } finally {
+        setSubmitting(false);
+      }
       return;
     }
 
