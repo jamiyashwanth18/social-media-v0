@@ -290,6 +290,7 @@
           "Feed"
         ],
         "summary": "Following Feed",
+        "description": "Posts from the users `user` follows, newest first (AC-027). Following nobody\nyields no rows from the join and an empty `posts` list (AC-028).",
         "operationId": "following_feed_feed_following_get",
         "responses": {
           "200": {
@@ -297,11 +298,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "type": "object"
-                  },
-                  "type": "array",
-                  "title": "Response Following Feed Feed Following Get"
+                  "$ref": "#/components/schemas/FollowingFeedOut"
                 }
               }
             }
@@ -581,6 +578,56 @@
         }
       }
     },
+    "/follows/{username}": {
+      "post": {
+        "tags": [
+          "Follows"
+        ],
+        "summary": "Follow User",
+        "operationId": "follow_user_follows__username__post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Username"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This profile does not exist."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -646,6 +693,37 @@
         ],
         "title": "ExploreFeedOut",
         "description": "GET /feed/explore body (AC-025, AC-026): public posts site-wide, newest first,\nexcluding removed posts and posts whose author's account was deleted."
+      },
+      "FollowOut": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "title": "Username"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username"
+        ],
+        "title": "FollowOut",
+        "description": "POST /follows/{username} body (US-013): confirms the signed-in user now follows\nthis account. Built this sprint because US-011's following feed (AC-027, AC-028)\nneeds a way to create the follow relationships it reads."
+      },
+      "FollowingFeedOut": {
+        "properties": {
+          "posts": {
+            "items": {
+              "$ref": "#/components/schemas/PostOut"
+            },
+            "type": "array",
+            "title": "Posts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "posts"
+        ],
+        "title": "FollowingFeedOut",
+        "description": "GET /feed/following body (AC-027, AC-028): posts from the people the signed-in\nuser follows, newest first. An empty `posts` list is the empty state (AC-028); the\nfrontend supplies the encouragement to follow people or visit the explore feed."
       },
       "HTTPValidationError": {
         "properties": {

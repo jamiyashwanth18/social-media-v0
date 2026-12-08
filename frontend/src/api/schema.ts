@@ -140,7 +140,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Following Feed */
+        /**
+         * Following Feed
+         * @description Posts from the users `user` follows, newest first (AC-027). Following nobody
+         *     yields no rows from the join and an empty `posts` list (AC-028).
+         */
         get: operations["following_feed_feed_following_get"];
         put?: never;
         post?: never;
@@ -229,6 +233,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/follows/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Follow User */
+        post: operations["follow_user_follows__username__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -268,6 +289,26 @@ export interface components {
          *     excluding removed posts and posts whose author's account was deleted.
          */
         ExploreFeedOut: {
+            /** Posts */
+            posts: components["schemas"]["PostOut"][];
+        };
+        /**
+         * FollowOut
+         * @description POST /follows/{username} body (US-013): confirms the signed-in user now follows
+         *     this account. Built this sprint because US-011's following feed (AC-027, AC-028)
+         *     needs a way to create the follow relationships it reads.
+         */
+        FollowOut: {
+            /** Username */
+            username: string;
+        };
+        /**
+         * FollowingFeedOut
+         * @description GET /feed/following body (AC-027, AC-028): posts from the people the signed-in
+         *     user follows, newest first. An empty `posts` list is the empty state (AC-028); the
+         *     frontend supplies the encouragement to follow people or visit the explore feed.
+         */
+        FollowingFeedOut: {
             /** Posts */
             posts: components["schemas"]["PostOut"][];
         };
@@ -658,7 +699,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>[];
+                    "application/json": components["schemas"]["FollowingFeedOut"];
                 };
             };
         };
@@ -879,6 +920,44 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HashtagPostsOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    follow_user_follows__username__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowOut"];
+                };
+            };
+            /** @description This profile does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

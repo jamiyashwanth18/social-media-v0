@@ -18,7 +18,7 @@ from sqlalchemy import inspect
 
 from app import auth
 from app.database import DATABASE_URL, engine
-from app.routers import explore, feed, hashtags, logout, posts, signup, users
+from app.routers import explore, feed, follows, hashtags, logout, posts, signup, users
 from app.routers.posts import PostContentError
 from app.seed import seed_from_env
 
@@ -92,6 +92,7 @@ app.include_router(feed.router)
 app.include_router(explore.router)
 app.include_router(posts.router)
 app.include_router(hashtags.router)
+app.include_router(follows.router)
 
 
 @app.exception_handler(PostContentError)

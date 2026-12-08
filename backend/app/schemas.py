@@ -118,3 +118,19 @@ class ExploreFeedOut(ApiModel):
     excluding removed posts and posts whose author's account was deleted."""
 
     posts: list[PostOut]
+
+
+class FollowOut(ApiModel):
+    """POST /follows/{username} body (US-013): confirms the signed-in user now follows
+    this account. Built this sprint because US-011's following feed (AC-027, AC-028)
+    needs a way to create the follow relationships it reads."""
+
+    username: str
+
+
+class FollowingFeedOut(ApiModel):
+    """GET /feed/following body (AC-027, AC-028): posts from the people the signed-in
+    user follows, newest first. An empty `posts` list is the empty state (AC-028); the
+    frontend supplies the encouragement to follow people or visit the explore feed."""
+
+    posts: list[PostOut]

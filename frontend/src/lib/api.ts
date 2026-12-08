@@ -71,6 +71,20 @@ export async function getExploreFeed(): Promise<PostOut[]> {
   return (data as { posts: PostOut[] }).posts;
 }
 
+// GET /feed/following (AC-027, AC-028): posts from the people the signed-in user
+// follows, newest first. An empty list is the empty state (AC-028).
+export async function getFollowingFeed(): Promise<PostOut[]> {
+  const { data, error } = await api.GET("/feed/following");
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not load your following feed.";
+    throw new Error(message);
+  }
+  return (data as { posts: PostOut[] }).posts;
+}
+
 // GET /hashtags/{tag}/posts (AC-024): public posts containing a hashtag, newest first.
 export async function getHashtagPosts(tag: string): Promise<PostOut[]> {
   const { data, error } = await api.GET("/hashtags/{tag}/posts", {

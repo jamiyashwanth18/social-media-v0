@@ -67,6 +67,21 @@ class PostHashtag(Base):
     post: Mapped["Post"] = relationship("Post", back_populates="hashtags")
 
 
+class Follow(Base):
+    """One user following another (US-011): `follower_id` follows `followed_id`. Feeds
+    use this to select posts from the users the signed-in user follows (AC-027,
+    AC-028). The API spec exposes no endpoint to create or remove a row; this story
+    only reads the table.
+    """
+
+    __tablename__ = "follows"
+    __table_args__ = (Index("ix_follows_follower_id", "follower_id"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    follower_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False)
+    followed_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False)
+
+
 class UserSession(Base):
     """A signed-in session (US-003): one row per token issued by /auth/login or
     /auth/signup. `expires_at` slides forward on every authenticated request (AC-008:
