@@ -100,6 +100,36 @@ export async function getHashtagPosts(tag: string): Promise<PostOut[]> {
   return (data as { posts: PostOut[] }).posts;
 }
 
+// POST /follows/{username} (AC-031, AC-033): the signed-in user follows another
+// account; rejected by the server when it is the signed-in user's own account.
+export async function followUser(username: string): Promise<void> {
+  const { error } = await api.POST("/follows/{username}", {
+    params: { path: { username } },
+  });
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not follow this user.";
+    throw new Error(message);
+  }
+}
+
+// DELETE /follows/{username} (AC-032): the signed-in user unfollows an account they
+// were following; their posts then leave the signed-in user's following feed.
+export async function unfollowUser(username: string): Promise<void> {
+  const { error } = await api.DELETE("/follows/{username}", {
+    params: { path: { username } },
+  });
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not unfollow this user.";
+    throw new Error(message);
+  }
+}
+
 // Set at build time: the platform bakes the deployed API URL into the frontend build.
 // The fallback is the local backend so a bare `npm run dev` still points somewhere real.
 export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";

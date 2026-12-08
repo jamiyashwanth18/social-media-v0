@@ -85,3 +85,10 @@ POST_NOT_OWNED = ApiError(
     status.HTTP_403_FORBIDDEN,
     "You can only edit your own posts.",
 )
+
+# POST /follows/{username} (AC-033): a user cannot follow themselves, so no follow
+# control is ever offered, or honoured, for one's own account.
+CANNOT_FOLLOW_SELF = ApiError(
+    status.HTTP_400_BAD_REQUEST,
+    "You cannot follow yourself.",
+)

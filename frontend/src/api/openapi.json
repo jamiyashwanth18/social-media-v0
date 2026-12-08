@@ -615,6 +615,58 @@
           "404": {
             "description": "This profile does not exist."
           },
+          "400": {
+            "description": "You cannot follow yourself."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Follows"
+        ],
+        "summary": "Unfollow User",
+        "description": "Removes the follow relationship if one exists (AC-032); unfollowing someone\nnot currently followed is not an error (TC-108), it simply leaves nothing to do.",
+        "operationId": "unfollow_user_follows__username__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Username"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This profile does not exist."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -699,14 +751,19 @@
           "username": {
             "type": "string",
             "title": "Username"
+          },
+          "following": {
+            "type": "boolean",
+            "title": "Following"
           }
         },
         "type": "object",
         "required": [
-          "username"
+          "username",
+          "following"
         ],
         "title": "FollowOut",
-        "description": "POST /follows/{username} body (US-013): confirms the signed-in user now follows\nthis account. Built this sprint because US-011's following feed (AC-027, AC-028)\nneeds a way to create the follow relationships it reads."
+        "description": "POST and DELETE /follows/{username} body (US-013, AC-031, AC-032): confirms\nwhether the signed-in user now follows this account. `following` is true after a\nsuccessful follow and false after a successful unfollow (or when there was\nnothing to unfollow, TC-108), so the frontend always knows the resulting state\nwithout a second call."
       },
       "FollowingFeedOut": {
         "properties": {

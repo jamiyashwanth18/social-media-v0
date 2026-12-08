@@ -121,11 +121,14 @@ class ExploreFeedOut(ApiModel):
 
 
 class FollowOut(ApiModel):
-    """POST /follows/{username} body (US-013): confirms the signed-in user now follows
-    this account. Built this sprint because US-011's following feed (AC-027, AC-028)
-    needs a way to create the follow relationships it reads."""
+    """POST and DELETE /follows/{username} body (US-013, AC-031, AC-032): confirms
+    whether the signed-in user now follows this account. `following` is true after a
+    successful follow and false after a successful unfollow (or when there was
+    nothing to unfollow, TC-108), so the frontend always knows the resulting state
+    without a second call."""
 
     username: str
+    following: bool
 
 
 class FollowingFeedOut(ApiModel):

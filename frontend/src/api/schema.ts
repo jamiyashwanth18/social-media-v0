@@ -244,7 +244,12 @@ export interface paths {
         put?: never;
         /** Follow User */
         post: operations["follow_user_follows__username__post"];
-        delete?: never;
+        /**
+         * Unfollow User
+         * @description Removes the follow relationship if one exists (AC-032); unfollowing someone
+         *     not currently followed is not an error (TC-108), it simply leaves nothing to do.
+         */
+        delete: operations["unfollow_user_follows__username__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -294,13 +299,17 @@ export interface components {
         };
         /**
          * FollowOut
-         * @description POST /follows/{username} body (US-013): confirms the signed-in user now follows
-         *     this account. Built this sprint because US-011's following feed (AC-027, AC-028)
-         *     needs a way to create the follow relationships it reads.
+         * @description POST and DELETE /follows/{username} body (US-013, AC-031, AC-032): confirms
+         *     whether the signed-in user now follows this account. `following` is true after a
+         *     successful follow and false after a successful unfollow (or when there was
+         *     nothing to unfollow, TC-108), so the frontend always knows the resulting state
+         *     without a second call.
          */
         FollowOut: {
             /** Username */
             username: string;
+            /** Following */
+            following: boolean;
         };
         /**
          * FollowingFeedOut
@@ -933,6 +942,51 @@ export interface operations {
         };
     };
     follow_user_follows__username__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowOut"];
+                };
+            };
+            /** @description You cannot follow yourself. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This profile does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unfollow_user_follows__username__delete: {
         parameters: {
             query?: never;
             header?: never;
