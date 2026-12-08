@@ -3,6 +3,16 @@
 > Maintained by QuorQ AI SDLC. Text between `sdlc:auto` markers is regenerated; anything outside them is yours and is kept.
 
 <!-- sdlc:auto:start releases -->
+## 9c614e1ab8a5 — 2026-12-08
+
+**Commit:** `9c614e1`
+
+**Delivered:**
+- US-011: View my following feed
+- US-013: Follow and unfollow users
+- US-014: Like and unlike posts
+- US-015: Reply to posts
+
 ## 2dbf9cda50f7 — 2026-12-02
 
 **Commit:** `2dbf9cd`
