@@ -7,6 +7,7 @@ import React from "react";
 
 import { Button } from "@/lib/ui";
 import { PostText } from "@/lib/postText";
+import { likePost, unlikePost } from "@/lib/api";
 
 export type PostCardAuthor = {
   id?: string | null;
@@ -22,6 +23,7 @@ export type PostCardData = {
   likeCount: number;
   replyCount: number;
   edited?: boolean;
+  likedByMe?: boolean;
 };
 
 export type PostCardProps = {
@@ -46,6 +48,33 @@ export function PostCard({
   const isOwner = Boolean(currentUserId) && post.author.id === currentUserId;
   const displayName = post.author.displayName || post.author.username;
 
+  const [liked, setLiked] = React.useState(Boolean(post.likedByMe));
+  const [likeCount, setLikeCount] = React.useState(post.likeCount);
+  const [likePending, setLikePending] = React.useState(false);
+  const [likeError, setLikeError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    setLiked(Boolean(post.likedByMe));
+    setLikeCount(post.likeCount);
+  }, [post.id, post.likedByMe, post.likeCount]);
+
+  const toggleLike = () => {
+    if (likePending) return;
+    setLikeError(null);
+    setLikePending(true);
+    const action = liked ? unlikePost(post.id) : likePost(post.id);
+    action
+      .then((result) => {
+        setLiked(result.likedByMe);
+        setLikeCount(result.likeCount);
+        setLikePending(false);
+      })
+      .catch((err) => {
+        setLikeError(err instanceof Error ? err.message : "Could not update your like.");
+        setLikePending(false);
+      });
+  };
+
   return (
     <div data-testid="post-card">
       <div>
@@ -58,9 +87,19 @@ export function PostCard({
         <PostText text={post.content} />
       </p>
       <div>
-        <span data-testid="post-card-like-count">{post.likeCount}</span>
+        <Button
+          type="button"
+          data-testid="post-card-like-button"
+          aria-pressed={liked}
+          disabled={likePending}
+          onClick={toggleLike}
+        >
+          {liked ? "Unlike" : "Like"}
+        </Button>
+        <span data-testid="post-card-like-count">{likeCount}</span>
         <span data-testid="post-card-reply-count">{post.replyCount}</span>
       </div>
+      {likeError ? <span data-testid="post-card-like-error">{likeError}</span> : null}
       {isOwner ? (
         <div data-testid="post-card-owner-controls">
           <Button type="button" data-testid="post-card-edit-button" onClick={() => onEdit?.(post)}>

@@ -8,6 +8,8 @@ import { api } from "@/api/client";
 import type { components } from "@/api/schema";
 
 type PostOut = components["schemas"]["PostOut"];
+type PostLikeOut = components["schemas"]["PostLikeOut"];
+type ReplyOut = components["schemas"]["ReplyOut"];
 
 // POST /posts (AC-014, AC-015, AC-016): create a text post. Propagates the server's
 // error message (empty/whitespace or over the character limit) to the caller.
@@ -57,6 +59,38 @@ export async function deletePost(id: string): Promise<void> {
   }
 }
 
+// POST /posts/{id}/like (AC-034, AC-036): the signed-in user likes a post. Idempotent:
+// liking an already-liked post never double-counts, so the response always reflects
+// the post's current like count and whether the signed-in user likes it.
+export async function likePost(id: string): Promise<PostLikeOut> {
+  const { data, error } = await api.POST("/posts/{post_id}/like", {
+    params: { path: { post_id: id } },
+  });
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not like this post.";
+    throw new Error(message);
+  }
+  return data as PostLikeOut;
+}
+
+// DELETE /posts/{id}/like (AC-035): the signed-in user removes their own like.
+export async function unlikePost(id: string): Promise<PostLikeOut> {
+  const { data, error } = await api.DELETE("/posts/{post_id}/like", {
+    params: { path: { post_id: id } },
+  });
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not remove your like.";
+    throw new Error(message);
+  }
+  return data as PostLikeOut;
+}
+
 // GET /feed/explore (AC-025, AC-026): recent public posts site-wide, newest first,
 // excluding posts that were removed or whose author's account was deleted.
 export async function getExploreFeed(): Promise<PostOut[]> {
@@ -66,6 +100,20 @@ export async function getExploreFeed(): Promise<PostOut[]> {
       typeof error === "object" && error !== null && "detail" in error
         ? String((error as { detail?: unknown }).detail)
         : "Could not load the explore feed.";
+    throw new Error(message);
+  }
+  return (data as { posts: PostOut[] }).posts;
+}
+
+// GET /feed/following (AC-027, AC-028): posts from the people the signed-in user
+// follows, newest first. An empty list is the empty state (AC-028).
+export async function getFollowingFeed(): Promise<PostOut[]> {
+  const { data, error } = await api.GET("/feed/following");
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not load your following feed.";
     throw new Error(message);
   }
   return (data as { posts: PostOut[] }).posts;
@@ -84,6 +132,84 @@ export async function getHashtagPosts(tag: string): Promise<PostOut[]> {
     throw new Error(message);
   }
   return (data as { posts: PostOut[] }).posts;
+}
+
+// POST /follows/{username} (AC-031, AC-033): the signed-in user follows another
+// account; rejected by the server when it is the signed-in user's own account.
+export async function followUser(username: string): Promise<void> {
+  const { error } = await api.POST("/follows/{username}", {
+    params: { path: { username } },
+  });
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not follow this user.";
+    throw new Error(message);
+  }
+}
+
+// DELETE /follows/{username} (AC-032): the signed-in user unfollows an account they
+// were following; their posts then leave the signed-in user's following feed.
+export async function unfollowUser(username: string): Promise<void> {
+  const { error } = await api.DELETE("/follows/{username}", {
+    params: { path: { username } },
+  });
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not unfollow this user.";
+    throw new Error(message);
+  }
+}
+
+// GET /posts/{id}/replies (AC-038): a post's replies, reverse-chronological, each
+// with its author and timestamp.
+export async function getReplies(postId: string): Promise<ReplyOut[]> {
+  const { data, error } = await api.GET("/posts/{post_id}/replies", {
+    params: { path: { post_id: postId } },
+  });
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not load replies.";
+    throw new Error(message);
+  }
+  return (data as { replies: ReplyOut[] }).replies;
+}
+
+// POST /posts/{id}/replies (AC-037): reply to a post with text within the
+// ~500-character limit. Increases the parent post's reply count.
+export async function createReply(postId: string, text: string): Promise<ReplyOut> {
+  const { data, error } = await api.POST("/posts/{post_id}/replies", {
+    params: { path: { post_id: postId } },
+    body: { text },
+  });
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not publish this reply.";
+    throw new Error(message);
+  }
+  return data as ReplyOut;
+}
+
+// DELETE /replies/{id} (AC-039): author-only delete of a reply. Decreases the
+// parent post's reply count.
+export async function deleteReply(replyId: string): Promise<void> {
+  const { error } = await api.DELETE("/replies/{reply_id}", {
+    params: { path: { reply_id: replyId } },
+  });
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not delete this reply.";
+    throw new Error(message);
+  }
 }
 
 // Set at build time: the platform bakes the deployed API URL into the frontend build.

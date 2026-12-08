@@ -97,7 +97,7 @@ def test_tc016_successful_signup_with_valid_email_password_and_username(
 
     assert feed_response.status_code == 200, feed_response.text
     feed_body = feed_response.json()
-    assert feed_body == [] or feed_body.get("items") == []
+    assert feed_body["posts"] == []
 
 
 def test_tc018_signup_rejected_when_email_already_registered(client: TestClient) -> None:

@@ -2,7 +2,7 @@ import React from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { api } from "@/api/client";
-import { deletePost, editPost } from "@/lib/api";
+import { deletePost, editPost, followUser, unfollowUser } from "@/lib/api";
 import { Button, Input, Label, Textarea } from "@/lib/ui";
 import { PostCard } from "@/components/PostCard";
 
@@ -49,6 +49,10 @@ export default function Screen() {
   const [confirmingDeletePostId, setConfirmingDeletePostId] = React.useState<string | null>(null);
   const [currentUserId, setCurrentUserId] = React.useState<string | null>(null);
 
+  const [isFollowing, setIsFollowing] = React.useState(false);
+  const [followBusy, setFollowBusy] = React.useState(false);
+  const [followError, setFollowError] = React.useState("");
+
   React.useEffect(() => {
     let cancelled = false;
 
@@ -60,6 +64,8 @@ export default function Screen() {
       setIsOwner(false);
       setEditing(false);
       setBioError("");
+      setIsFollowing(false);
+      setFollowError("");
 
       if (!username) {
         setLoading(false);
@@ -158,6 +164,25 @@ export default function Screen() {
     }
   }
 
+  async function toggleFollow() {
+    if (!profile) return;
+    setFollowBusy(true);
+    setFollowError("");
+    try {
+      if (isFollowing) {
+        await unfollowUser(profile.username);
+        setIsFollowing(false);
+      } else {
+        await followUser(profile.username);
+        setIsFollowing(true);
+      }
+    } catch (error) {
+      setFollowError(error instanceof Error ? error.message : "Could not update follow status.");
+    } finally {
+      setFollowBusy(false);
+    }
+  }
+
   async function saveEdit() {
     setSaving(true);
     setBioError("");
@@ -203,6 +228,20 @@ export default function Screen() {
         <Button type="button" data-testid="profile-edit-button" onClick={openEdit}>
           {"Edit profile"}
         </Button>
+      ) : null}
+
+      {!isOwner ? (
+        <>
+          <Button
+            type="button"
+            data-testid="profile-follow-button"
+            onClick={() => void toggleFollow()}
+            disabled={followBusy}
+          >
+            {isFollowing ? "Unfollow" : "Follow"}
+          </Button>
+          {followError ? <p data-testid="profile-follow-error">{followError}</p> : null}
+        </>
       ) : null}
 
       {isOwner && editing ? (

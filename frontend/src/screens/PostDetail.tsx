@@ -7,10 +7,11 @@ import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 import { api } from "@/api/client";
-import { deletePost, editPost } from "@/lib/api";
+import { deletePost, editPost, likePost, unlikePost } from "@/lib/api";
 import { PostText } from "@/lib/postText";
+import { ReplyList } from "@/components/ReplyList";
 
-const { Button, Textarea, Label, Badge, Table, THead, TBody, TR, TH, TD, Avatar, Empty } = UI;
+const { Button, Textarea, Label, Badge, Table, THead, TBody, TR, TH, TD, Avatar } = UI;
 
 const {
   Plus,
@@ -30,8 +31,6 @@ const {
 
 const LIMIT = 500;
 
-const CURRENT_USER = { id: "u-1", username: "maren.holt", display_name: "Maren Holt" };
-
 const INITIAL_POST = {
   id: "4821",
   author: { id: "u-1", username: "maren.holt", display_name: "Maren Holt" },
@@ -42,49 +41,6 @@ const INITIAL_POST = {
   likes: 142,
   liked: false,
 };
-
-const INITIAL_REPLIES = [
-  {
-    id: "r-105",
-    seq: 5,
-    author: { display_name: "Ines Farrow", username: "ines.farrow" },
-    created_at: "2 Dec 2026 · 11:04",
-    text: "The 500-character ceiling is doing most of the work here, not the lack of images. Long enough for an argument, short enough that nobody writes an essay in a reply box. #plaintext",
-    mine: false,
-  },
-  {
-    id: "r-104",
-    seq: 4,
-    author: CURRENT_USER,
-    created_at: "2 Dec 2026 · 10:58",
-    text: "Flat, deliberately. One level of replies, newest first. Threads-of-threads is how a timeline rots — you end up reading a tree instead of a conversation.",
-    mine: true,
-  },
-  {
-    id: "r-103",
-    seq: 3,
-    author: { display_name: "Dev Okonkwo", username: "dev.okonkwo" },
-    created_at: "2 Dec 2026 · 10:41",
-    text: "Called it — though I said February, so round it down. Question: does the reply count on a post include replies to replies, or is it flat? @maren.holt",
-    mine: false,
-  },
-  {
-    id: "r-102",
-    seq: 2,
-    author: { display_name: "Priya Raghunathan", username: "priya.rgh" },
-    created_at: "2 Dec 2026 · 09:47",
-    text: "18% is a nine-day number on one cohort. Ask me again at week 52 and I'll believe it. Still, the write-up is worth the ten minutes.",
-    mine: false,
-  },
-  {
-    id: "r-101",
-    seq: 1,
-    author: { display_name: "Tobias Lund", username: "tobias.lund" },
-    created_at: "2 Dec 2026 · 09:31",
-    text: "We ran the same experiment on an internal board in 2024 and saw the opposite. Difference was we kept link previews. Those are the decoration, not the photos.",
-    mine: false,
-  },
-];
 
 const CLOCK = [
   "2 Dec 2026 · 14:12",
@@ -134,7 +90,7 @@ export default function Screen() {
   const [loading, setLoading] = React.useState(true);
   const [post, setPost] = React.useState(INITIAL_POST);
   const [currentUserId, setCurrentUserId] = React.useState(null);
-  const [replies, setReplies] = React.useState(INITIAL_REPLIES);
+  const [replyCount, setReplyCount] = React.useState(0);
   const [deleted, setDeleted] = React.useState(false);
 
   const [editing, setEditing] = React.useState(false);
@@ -142,14 +98,11 @@ export default function Screen() {
   const [editError, setEditError] = React.useState(null);
   const [saving, setSaving] = React.useState(false);
 
-  const [replyDraft, setReplyDraft] = React.useState("");
-  const [replyError, setReplyError] = React.useState(null);
-  const [submitting, setSubmitting] = React.useState(false);
-
   const [confirmPost, setConfirmPost] = React.useState(false);
-  const [confirmReply, setConfirmReply] = React.useState(null);
   const [deleting, setDeleting] = React.useState(false);
   const [deleteError, setDeleteError] = React.useState(null);
+
+  const [likePending, setLikePending] = React.useState(false);
 
   const [status, setStatus] = React.useState("");
   const [syncAt, setSyncAt] = React.useState(SYNC_CLOCK[0]);
@@ -157,7 +110,7 @@ export default function Screen() {
   const [syncNote, setSyncNote] = React.useState(null);
 
   const timers = React.useRef([]);
-  const replyRef = React.useRef(null);
+  const replySectionRef = React.useRef(null);
   const editRef = React.useRef(null);
   const deleteBtnRef = React.useRef(null);
   const cancelDeleteRef = React.useRef(null);
@@ -231,8 +184,20 @@ export default function Screen() {
   };
 
   const toggleLike = () => {
-    setPost((p) => ({ ...p, liked: !p.liked, likes: p.liked ? p.likes - 1 : p.likes + 1 }));
-    setStatus(post.liked ? "Like removed." : "Post liked.");
+    if (likePending) return;
+    setLikePending(true);
+    const wasLiked = post.liked;
+    const action = wasLiked ? unlikePost(post.id) : likePost(post.id);
+    action
+      .then((result) => {
+        setPost((p) => ({ ...p, liked: result.likedByMe, likes: result.likeCount }));
+        setStatus(result.likedByMe ? "Post liked." : "Like removed.");
+        setLikePending(false);
+      })
+      .catch(() => {
+        setStatus("Could not update your like. Try again.");
+        setLikePending(false);
+      });
   };
 
   const startEdit = () => {
@@ -276,46 +241,9 @@ export default function Screen() {
       });
   };
 
-  const submitReply = (e) => {
-    e.preventDefault();
-    if (!replyDraft.trim()) {
-      setReplyError("A reply needs words — spaces alone won't post.");
-      return;
-    }
-    if (replyDraft.length > LIMIT) {
-      setReplyError(
-        `That reply is ${replyDraft.length - LIMIT} characters over the 500 limit. Trim it and publish again — your text is still here.`,
-      );
-      return;
-    }
-    setReplyError(null);
-    setSubmitting(true);
-    later(() => {
-      const stamp = CLOCK[Math.min(clockIndex.current, CLOCK.length - 1)];
-      clockIndex.current += 1;
-      setReplies((rs) => [
-        {
-          id: `r-${200 + rs.length}`,
-          seq: rs.reduce((m, r) => Math.max(m, r.seq), 0) + 1,
-          author: CURRENT_USER,
-          created_at: stamp,
-          text: replyDraft.trim(),
-          mine: true,
-          fresh: true,
-        },
-        ...rs,
-      ]);
-      setReplyDraft("");
-      setSubmitting(false);
-      setStatus("Reply published to the thread.");
-    }, 520);
-  };
-
-  const deleteReply = (id) => {
-    setReplies((rs) => rs.filter((r) => r.id !== id));
-    setConfirmReply(null);
-    setStatus("Reply deleted. The reply count went down by one.");
-  };
+  const handleReplyCountChange = React.useCallback((count) => {
+    setReplyCount(count);
+  }, []);
 
   const refreshCounts = () => {
     setSyncing(true);
@@ -364,8 +292,6 @@ export default function Screen() {
     borderRadius: brand.radius,
   };
 
-  const replyCount = replies.length;
-  const over = replyDraft.length - LIMIT;
   const editOver = draft.length - LIMIT;
   const isOwner = currentUserId != null && currentUserId === post.author.id;
 
@@ -675,7 +601,9 @@ export default function Screen() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  data-testid="post-like-button"
                   onClick={toggleLike}
+                  disabled={likePending}
                   aria-pressed={post.liked}
                   className={btnBase + (post.liked ? " ob-danger" : " ob-outline")}
                   style={{
@@ -694,7 +622,10 @@ export default function Screen() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => replyRef.current && replyRef.current.focus()}
+                  onClick={() =>
+                    replySectionRef.current &&
+                    replySectionRef.current.scrollIntoView({ behavior: "smooth" })
+                  }
                   className={btnBase + " ob-outline"}
                   style={outlineStyle}
                 >
@@ -740,84 +671,8 @@ export default function Screen() {
             and reply controls alone.
           </p>
 
-          {/* reply composer */}
-          <section className="mt-8">
-            <h2
-              className="text-[18px] font-bold tracking-[-0.02em]"
-              style={{ fontFamily: brand.fontHeading }}
-            >
-              Write a reply
-            </h2>
-            <form
-              onSubmit={submitReply}
-              className="mt-3 p-4"
-              style={{ border: rule2, borderRadius: brand.radius }}
-            >
-              <div className="flex items-baseline justify-between gap-3">
-                <Label htmlFor="reply-text" className={labelCls} style={{ color: muted }}>
-                  Replying to @{post.author.username}
-                </Label>
-                <span
-                  className="text-[12px] font-bold"
-                  style={{ color: over > 0 ? accent : muted, fontVariantNumeric: "tabular-nums" }}
-                >
-                  {over > 0 ? `${over} over the limit` : `${replyDraft.length} / ${LIMIT}`}
-                </span>
-              </div>
-              <Textarea
-                id="reply-text"
-                ref={replyRef}
-                rows={3}
-                value={replyDraft}
-                onChange={(e) => setReplyDraft(e.target.value)}
-                placeholder="Say what you think — plain text, 500 characters."
-                aria-describedby="reply-help"
-                aria-invalid={over > 0 ? "true" : "false"}
-                className="ob-f mt-2 w-full resize-y p-3 text-[14px] leading-[1.6]"
-                style={{
-                  border: `2px solid ${over > 0 ? accent : ink}`,
-                  borderRadius: brand.radius,
-                  backgroundColor: paper,
-                  color: ink,
-                }}
-              />
-              {replyError && (
-                <p
-                  role="alert"
-                  className="ob-enter mt-3 flex items-start gap-2 p-3 text-[13px] leading-[1.5]"
-                  style={{ border: `2px solid ${accent}`, borderRadius: brand.radius, color: ink }}
-                >
-                  <AlertCircle
-                    aria-hidden="true"
-                    className="mt-0.5 h-4 w-4 shrink-0"
-                    style={{ color: accent }}
-                  />
-                  <span>{replyError}</span>
-                </p>
-              )}
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                <p
-                  id="reply-help"
-                  className="text-[12px] leading-[1.5]"
-                  style={{ color: muted, maxWidth: "52ch" }}
-                >
-                  Posting as <strong style={{ color: ink }}>@{CURRENT_USER.username}</strong>.
-                  Replies are public and show newest first. No files or images — text only.
-                </p>
-                <Button
-                  type="submit"
-                  disabled={submitting || !replyDraft.trim() || over > 0}
-                  className={btnBase + " ob-solid h-10 px-5"}
-                  style={solidStyle}
-                >
-                  {submitting ? "Publishing…" : "Publish reply"}
-                </Button>
-              </div>
-            </form>
-          </section>
-
           {/* replies */}
-          <section className="mt-8">
+          <section ref={replySectionRef} className="mt-8">
             <div
               className="flex items-baseline justify-between"
               style={{ borderBottom: rule2, paddingBottom: 8 }}
@@ -836,121 +691,13 @@ export default function Screen() {
               </p>
             </div>
 
-            {replyCount === 0 ? (
-              <div className="mt-6">
-                <Empty
-                  title="No replies on this thought"
-                  description="Nobody has answered yet — not even a disagreement. Write the first reply and it appears here immediately, newest at the top."
-                  action={
-                    <Button
-                      className={btnBase + " ob-solid"}
-                      style={solidStyle}
-                      onClick={() => replyRef.current && replyRef.current.focus()}
-                    >
-                      Write the first reply
-                    </Button>
-                  }
-                />
-              </div>
-            ) : (
-              <ol>
-                {replies.map((r) => (
-                  <li
-                    key={r.id}
-                    className={"ob-row py-4" + (r.fresh ? " ob-enter" : "")}
-                    style={{ borderBottom: `1px solid ${hair}` }}
-                  >
-                    <div className="flex gap-4">
-                      <span
-                        className="mt-0.5 flex h-7 w-11 shrink-0 items-center justify-center text-[11px] font-bold tracking-[0.06em]"
-                        style={{
-                          border: `2px solid ${ink}`,
-                          borderRadius: brand.radius,
-                          color: ink,
-                          fontVariantNumeric: "tabular-nums",
-                        }}
-                      >
-                        R-{String(r.seq).padStart(2, "0")}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="text-[13px]">
-                            <button
-                              type="button"
-                              onClick={() => navigate("profile")}
-                              className="ob-f font-bold tracking-[-0.01em] hover:underline"
-                              style={{ color: ink }}
-                            >
-                              {r.author.display_name}
-                            </button>{" "}
-                            <span style={{ color: muted, fontVariantNumeric: "tabular-nums" }}>
-                              @{r.author.username} · {r.created_at}
-                            </span>
-                          </p>
-                          {r.mine && confirmReply !== r.id && (
-                            <button
-                              type="button"
-                              onClick={() => setConfirmReply(r.id)}
-                              className={btnBase + " ob-danger h-8"}
-                              style={{
-                                ...outlineStyle,
-                                border: `2px solid ${accent}`,
-                                color: accent,
-                              }}
-                            >
-                              <Trash aria-hidden="true" className="h-3.5 w-3.5" />
-                              Delete reply
-                            </button>
-                          )}
-                        </div>
-                        <div
-                          className="mt-1.5 text-[14px] leading-[1.6]"
-                          style={{ maxWidth: "66ch" }}
-                        >
-                          <RichText text={r.text} />
-                        </div>
-                        {r.mine && confirmReply === r.id && (
-                          <div
-                            className="ob-enter mt-3 flex flex-wrap items-center gap-3 p-3"
-                            style={{ border: `2px solid ${accent}`, borderRadius: brand.radius }}
-                          >
-                            <p className="text-[13px] leading-[1.5]" style={{ color: ink }}>
-                              Delete reply R-{String(r.seq).padStart(2, "0")}? The thread drops to{" "}
-                              <span style={{ fontVariantNumeric: "tabular-nums" }}>
-                                {replyCount - 1}
-                              </span>{" "}
-                              replies.
-                            </p>
-                            <div className="ml-auto flex gap-2">
-                              <button
-                                type="button"
-                                onClick={() => deleteReply(r.id)}
-                                className={btnBase + " ob-solid h-8"}
-                                style={{
-                                  ...solidStyle,
-                                  backgroundColor: accent,
-                                  border: `2px solid ${accent}`,
-                                }}
-                              >
-                                Delete
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmReply(null)}
-                                className={btnBase + " ob-outline h-8"}
-                                style={outlineStyle}
-                              >
-                                Keep it
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            )}
+            <div className="mt-4">
+              <ReplyList
+                postId={post.id}
+                currentUserId={currentUserId}
+                onReplyCountChange={handleReplyCountChange}
+              />
+            </div>
           </section>
         </div>
 

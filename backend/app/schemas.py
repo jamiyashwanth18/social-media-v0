@@ -107,6 +107,17 @@ class PostOut(ApiModel):
     edited: bool = False
 
 
+class PostLikeOut(ApiModel):
+    """POST and DELETE /posts/{id}/like body (AC-034, AC-035, AC-036): the resulting
+    like count and whether the signed-in user likes this post. Liking an already-liked
+    post, or unliking a post not liked, is idempotent: the response always reflects the
+    post's current state, never a double count."""
+
+    post_id: str
+    like_count: int
+    liked_by_me: bool
+
+
 class HashtagPostsOut(ApiModel):
     """GET /hashtags/{tag}/posts body (AC-024): public posts with this hashtag, newest first."""
 
@@ -118,3 +129,53 @@ class ExploreFeedOut(ApiModel):
     excluding removed posts and posts whose author's account was deleted."""
 
     posts: list[PostOut]
+
+
+class FollowOut(ApiModel):
+    """POST and DELETE /follows/{username} body (US-013, AC-031, AC-032): confirms
+    whether the signed-in user now follows this account. `following` is true after a
+    successful follow and false after a successful unfollow (or when there was
+    nothing to unfollow, TC-108), so the frontend always knows the resulting state
+    without a second call."""
+
+    username: str
+    following: bool
+
+
+class FollowingFeedOut(ApiModel):
+    """GET /feed/following body (AC-027, AC-028): posts from the people the signed-in
+    user follows, newest first. An empty `posts` list is the empty state (AC-028); the
+    frontend supplies the encouragement to follow people or visit the explore feed."""
+
+    posts: list[PostOut]
+
+
+REPLY_CONTENT_MAX_LENGTH = 500
+
+
+class ReplyCreateIn(ApiModel):
+    """POST /posts/{id}/replies body (AC-037): the reply's text.
+
+    Not constrained by Field(max_length=...): the ~500-character limit and the
+    empty/whitespace-only rule are both domain validation (AC-037), reported as a 400,
+    not a 422 FastAPI body-validation error.
+    """
+
+    text: str
+
+
+class ReplyOut(ApiModel):
+    """One reply to a post (AC-037, AC-038): its text, author and timestamp."""
+
+    id: str
+    post_id: str
+    author_id: str
+    author_username: str
+    content: str
+    created_at: datetime
+
+
+class RepliesOut(ApiModel):
+    """GET /posts/{id}/replies body (AC-038): a post's replies, reverse-chronological."""
+
+    replies: list[ReplyOut]

@@ -406,4 +406,72 @@ describe("Profile screen", () => {
     expect(await screen.findByTestId("profile-post")).toHaveTextContent("Their thought");
     expect(screen.queryByTestId("profile-post-delete-button")).not.toBeInTheDocument();
   });
+
+  it("[AC-033] offers no follow control when viewing my own profile", async () => {
+    mockOwnerProfile();
+
+    renderScreen("teodora.ilic");
+
+    expect(await screen.findByTestId("profile-username")).toHaveTextContent("@teodora.ilic");
+    expect(screen.queryByTestId("profile-follow-button")).not.toBeInTheDocument();
+  });
+
+  it("[AC-031] follows another user and shows the unfollow option afterwards", async () => {
+    mockOtherUserProfile();
+    vi.spyOn(api, "POST").mockResolvedValue({
+      data: { username: "someone.else", following: true },
+      error: undefined,
+      response: { status: 200 } as Response,
+    } as never);
+
+    const user = userEvent.setup();
+    renderScreen("someone.else");
+
+    const followButton = await screen.findByTestId("profile-follow-button");
+    expect(followButton).toHaveTextContent("Follow");
+
+    await user.click(followButton);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("profile-follow-button")).toHaveTextContent("Unfollow");
+    });
+    expect(api.POST).toHaveBeenCalledWith(
+      "/follows/{username}",
+      expect.objectContaining({ params: { path: { username: "someone.else" } } }),
+    );
+  });
+
+  it("[AC-032] unfollows a followed user and shows the follow option afterwards", async () => {
+    mockOtherUserProfile();
+    vi.spyOn(api, "POST").mockResolvedValue({
+      data: { username: "someone.else", following: true },
+      error: undefined,
+      response: { status: 200 } as Response,
+    } as never);
+    vi.spyOn(api, "DELETE").mockResolvedValue({
+      data: { username: "someone.else", following: false },
+      error: undefined,
+      response: { status: 200 } as Response,
+    } as never);
+
+    const user = userEvent.setup();
+    renderScreen("someone.else");
+
+    const followButton = await screen.findByTestId("profile-follow-button");
+    await user.click(followButton);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("profile-follow-button")).toHaveTextContent("Unfollow");
+    });
+
+    await user.click(screen.getByTestId("profile-follow-button"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("profile-follow-button")).toHaveTextContent("Follow");
+    });
+    expect(api.DELETE).toHaveBeenCalledWith(
+      "/follows/{username}",
+      expect.objectContaining({ params: { path: { username: "someone.else" } } }),
+    );
+  });
 });

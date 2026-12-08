@@ -140,7 +140,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Following Feed */
+        /**
+         * Following Feed
+         * @description Posts from the users `user` follows, newest first (AC-027). Following nobody
+         *     yields no rows from the join and an empty `posts` list (AC-028).
+         */
         get: operations["following_feed_feed_following_get"];
         put?: never;
         post?: never;
@@ -209,6 +213,32 @@ export interface paths {
         patch: operations["update_post_posts__post_id__patch"];
         trace?: never;
     };
+    "/posts/{post_id}/like": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Like Post
+         * @description Like a post (AC-034); liking a post already liked by this user is a no-op, never
+         *     double-counted (AC-036).
+         */
+        post: operations["like_post_posts__post_id__like_post"];
+        /**
+         * Unlike Post
+         * @description Remove the signed-in user's like from a post (AC-035); unliking a post not
+         *     currently liked by this user is a no-op.
+         */
+        delete: operations["unlike_post_posts__post_id__like_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/hashtags/{tag}/posts": {
         parameters: {
             query?: never;
@@ -224,6 +254,72 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/follows/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Follow User */
+        post: operations["follow_user_follows__username__post"];
+        /**
+         * Unfollow User
+         * @description Removes the follow relationship if one exists (AC-032); unfollowing someone
+         *     not currently followed is not an error (TC-108), it simply leaves nothing to do.
+         */
+        delete: operations["unfollow_user_follows__username__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/posts/{post_id}/replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Replies
+         * @description A post's replies, reverse-chronological, each with author and timestamp (AC-038).
+         */
+        get: operations["list_replies_posts__post_id__replies_get"];
+        put?: never;
+        /**
+         * Create Reply
+         * @description Reply to a post with text within the ~500-character limit (AC-037).
+         */
+        post: operations["create_reply_posts__post_id__replies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/replies/{reply_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Reply
+         * @description Author-only delete of a reply; decreases the parent post's reply count (AC-039).
+         */
+        delete: operations["delete_reply_replies__reply_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -268,6 +364,30 @@ export interface components {
          *     excluding removed posts and posts whose author's account was deleted.
          */
         ExploreFeedOut: {
+            /** Posts */
+            posts: components["schemas"]["PostOut"][];
+        };
+        /**
+         * FollowOut
+         * @description POST and DELETE /follows/{username} body (US-013, AC-031, AC-032): confirms
+         *     whether the signed-in user now follows this account. `following` is true after a
+         *     successful follow and false after a successful unfollow (or when there was
+         *     nothing to unfollow, TC-108), so the frontend always knows the resulting state
+         *     without a second call.
+         */
+        FollowOut: {
+            /** Username */
+            username: string;
+            /** Following */
+            following: boolean;
+        };
+        /**
+         * FollowingFeedOut
+         * @description GET /feed/following body (AC-027, AC-028): posts from the people the signed-in
+         *     user follows, newest first. An empty `posts` list is the empty state (AC-028); the
+         *     frontend supplies the encouragement to follow people or visit the explore feed.
+         */
+        FollowingFeedOut: {
             /** Posts */
             posts: components["schemas"]["PostOut"][];
         };
@@ -316,6 +436,21 @@ export interface components {
             content: string;
         };
         /**
+         * PostLikeOut
+         * @description POST and DELETE /posts/{id}/like body (AC-034, AC-035, AC-036): the resulting
+         *     like count and whether the signed-in user likes this post. Liking an already-liked
+         *     post, or unliking a post not liked, is idempotent: the response always reflects the
+         *     post's current state, never a double count.
+         */
+        PostLikeOut: {
+            /** Postid */
+            postId: string;
+            /** Likecount */
+            likeCount: number;
+            /** Likedbyme */
+            likedByMe: boolean;
+        };
+        /**
          * PostOut
          * @description One row of GET /users/{username}/posts (AC-009): a post with its counts.
          */
@@ -356,6 +491,47 @@ export interface components {
         PostUpdate: {
             /** Text */
             text: string;
+        };
+        /**
+         * RepliesOut
+         * @description GET /posts/{id}/replies body (AC-038): a post's replies, reverse-chronological.
+         */
+        RepliesOut: {
+            /** Replies */
+            replies: components["schemas"]["ReplyOut"][];
+        };
+        /**
+         * ReplyCreateIn
+         * @description POST /posts/{id}/replies body (AC-037): the reply's text.
+         *
+         *     Not constrained by Field(max_length=...): the ~500-character limit and the
+         *     empty/whitespace-only rule are both domain validation (AC-037), reported as a 400,
+         *     not a 422 FastAPI body-validation error.
+         */
+        ReplyCreateIn: {
+            /** Text */
+            text: string;
+        };
+        /**
+         * ReplyOut
+         * @description One reply to a post (AC-037, AC-038): its text, author and timestamp.
+         */
+        ReplyOut: {
+            /** Id */
+            id: string;
+            /** Postid */
+            postId: string;
+            /** Authorid */
+            authorId: string;
+            /** Authorusername */
+            authorUsername: string;
+            /** Content */
+            content: string;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
         };
         /**
          * SignupRequest
@@ -658,7 +834,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>[];
+                    "application/json": components["schemas"]["FollowingFeedOut"];
                 };
             };
         };
@@ -860,6 +1036,82 @@ export interface operations {
             };
         };
     };
+    like_post_posts__post_id__like_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostLikeOut"];
+                };
+            };
+            /** @description This post does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlike_post_posts__post_id__like_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostLikeOut"];
+                };
+            };
+            /** @description This post does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_hashtag_posts_hashtags__tag__posts_get: {
         parameters: {
             query?: never;
@@ -879,6 +1131,219 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HashtagPostsOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    follow_user_follows__username__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowOut"];
+                };
+            };
+            /** @description You cannot follow yourself. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This profile does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unfollow_user_follows__username__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowOut"];
+                };
+            };
+            /** @description This profile does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_replies_posts__post_id__replies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepliesOut"];
+                };
+            };
+            /** @description This post does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_reply_posts__post_id__replies_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplyOut"];
+                };
+            };
+            /** @description Reply text is over the character limit. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This post does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_reply_replies__reply_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reply_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description You can only delete your own replies. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This reply does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

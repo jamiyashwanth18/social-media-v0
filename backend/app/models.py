@@ -67,6 +67,56 @@ class PostHashtag(Base):
     post: Mapped["Post"] = relationship("Post", back_populates="hashtags")
 
 
+class Follow(Base):
+    """One user following another (US-011): `follower_id` follows `followed_id`. Feeds
+    use this to select posts from the users the signed-in user follows (AC-027,
+    AC-028). The API spec exposes no endpoint to create or remove a row; this story
+    only reads the table.
+    """
+
+    __tablename__ = "follows"
+    __table_args__ = (Index("ix_follows_follower_id", "follower_id"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    follower_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False)
+    followed_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False)
+
+
+class Like(Base):
+    """One user's like of one post (US-014): `user_id` likes `post_id`. Liking the same
+    post twice must never create a second row (AC-036), so routers/posts.py checks for
+    an existing row before inserting one; a unique index enforces it at the database
+    too.
+    """
+
+    __tablename__ = "likes"
+    __table_args__ = (Index("ix_likes_user_id_post_id", "user_id", "post_id", unique=True),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False)
+    post_id: Mapped[str] = mapped_column(String(36), ForeignKey("posts.id"), nullable=False)
+
+
+class Reply(Base):
+    """A reply to a post (US-015): its text, author and timestamp. Listed
+    reverse-chronologically under the post (AC-038); deleting one decreases the
+    parent post's `reply_count` by one (AC-039).
+    """
+
+    __tablename__ = "replies"
+    __table_args__ = (Index("ix_replies_post_id_created_at", "post_id", "created_at"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    post_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("posts.id"), nullable=False, index=True
+    )
+    author_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False)
+    content: Mapped[str] = mapped_column(String(500), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC), index=True
+    )
+
+
 class UserSession(Base):
     """A signed-in session (US-003): one row per token issued by /auth/login or
     /auth/signup. `expires_at` slides forward on every authenticated request (AC-008:

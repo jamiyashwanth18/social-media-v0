@@ -40,6 +40,31 @@ function mockExploreGet(postsByCall: Array<ReturnType<typeof explorePost>[]>) {
   });
 }
 
+function mockFeedGet(options: {
+  explore?: ReturnType<typeof explorePost>[];
+  following?: ReturnType<typeof explorePost>[];
+}) {
+  const explore = options.explore ?? [];
+  const following = options.following ?? [];
+  return vi.spyOn(api, "GET").mockImplementation(async (path: string) => {
+    if (path === "/feed/explore") {
+      return {
+        data: { posts: explore },
+        error: undefined,
+        response: { status: 200 } as Response,
+      } as never;
+    }
+    if (path === "/feed/following") {
+      return {
+        data: { posts: following },
+        error: undefined,
+        response: { status: 200 } as Response,
+      } as never;
+    }
+    return { data: {}, error: undefined, response: { status: 200 } as Response } as never;
+  });
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
   clearSessionToken();
@@ -88,6 +113,41 @@ describe("Home screen — explore feed", () => {
       expect(screen.queryByText("Will be removed")).not.toBeInTheDocument();
     });
     expect(screen.getByText("Still here")).toBeInTheDocument();
+  });
+});
+
+describe("Home screen — following feed", () => {
+  it("[AC-027] shows followed users' posts newest first", async () => {
+    setSessionToken(crypto.randomUUID());
+    mockFeedGet({
+      following: [
+        explorePost("p-2", "Newest followed post", "2026-12-02T10:00:00Z"),
+        explorePost("p-1", "Older followed post", "2026-12-01T10:00:00Z"),
+      ],
+    });
+
+    renderScreen();
+
+    await waitFor(() => {
+      expect(screen.getByText("Newest followed post")).toBeInTheDocument();
+    });
+    const rows = screen.getAllByText(/Newest followed post|Older followed post/);
+    expect(rows[0]).toHaveTextContent("Newest followed post");
+    expect(rows[1]).toHaveTextContent("Older followed post");
+  });
+
+  it("[AC-028] shows an empty-state message encouraging following or exploring when following no one", async () => {
+    setSessionToken(crypto.randomUUID());
+    mockFeedGet({ following: [] });
+
+    renderScreen();
+
+    await waitFor(() => {
+      expect(screen.getByText("Your following feed is empty")).toBeInTheDocument();
+    });
+    expect(
+      screen.getByText("Follow some people or visit the explore feed to find posts worth reading."),
+    ).toBeInTheDocument();
   });
 });
 

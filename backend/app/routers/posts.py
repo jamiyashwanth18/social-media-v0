@@ -10,14 +10,15 @@ from typing import Annotated
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth import current_user
 from app.content_rendering import render_content
 from app.database import get_db
 from app.errors import POST_CONTENT_EMPTY, POST_CONTENT_TOO_LONG, POST_NOT_FOUND, POST_NOT_OWNED
-from app.models import Post, PostHashtag, User
-from app.schemas import POST_CONTENT_MAX_LENGTH, PostCreateIn, PostOut, PostUpdate
+from app.models import Like, Post, PostHashtag, Reply, User
+from app.schemas import POST_CONTENT_MAX_LENGTH, PostCreateIn, PostLikeOut, PostOut, PostUpdate
 
 router = APIRouter(prefix="/posts", tags=["Posts"])
 
@@ -185,5 +186,57 @@ def delete_post(
     if post.author_id != user.id:
         raise HTTPException(POST_NOT_OWNED.status_code, POST_NOT_OWNED.message)
     session.query(PostHashtag).filter(PostHashtag.post_id == post.id).delete()
+    session.query(Reply).filter(Reply.post_id == post.id).delete()
     session.delete(post)
     session.commit()
+
+
+def _existing_like(session: Session, post_id: str, user_id: str) -> Like | None:
+    return session.scalars(
+        select(Like).where(Like.post_id == post_id, Like.user_id == user_id)
+    ).first()
+
+
+@router.post(
+    "/{post_id}/like",
+    responses={POST_NOT_FOUND.status_code: {"description": POST_NOT_FOUND.message}},
+)
+def like_post(
+    post_id: str,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(get_db)],
+) -> PostLikeOut:
+    """Like a post (AC-034); liking a post already liked by this user is a no-op, never
+    double-counted (AC-036)."""
+    post = session.get(Post, post_id)
+    if post is None:
+        raise HTTPException(POST_NOT_FOUND.status_code, POST_NOT_FOUND.message)
+    if _existing_like(session, post_id, user.id) is None:
+        session.add(Like(id=str(uuid4()), user_id=user.id, post_id=post_id))
+        post.like_count += 1
+        session.commit()
+        session.refresh(post)
+    return PostLikeOut(post_id=post.id, like_count=post.like_count, liked_by_me=True)
+
+
+@router.delete(
+    "/{post_id}/like",
+    responses={POST_NOT_FOUND.status_code: {"description": POST_NOT_FOUND.message}},
+)
+def unlike_post(
+    post_id: str,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(get_db)],
+) -> PostLikeOut:
+    """Remove the signed-in user's like from a post (AC-035); unliking a post not
+    currently liked by this user is a no-op."""
+    post = session.get(Post, post_id)
+    if post is None:
+        raise HTTPException(POST_NOT_FOUND.status_code, POST_NOT_FOUND.message)
+    like = _existing_like(session, post_id, user.id)
+    if like is not None:
+        session.delete(like)
+        post.like_count = max(0, post.like_count - 1)
+        session.commit()
+        session.refresh(post)
+    return PostLikeOut(post_id=post.id, like_count=post.like_count, liked_by_me=False)

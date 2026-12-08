@@ -6,7 +6,7 @@ import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
-import { clearSessionToken, createPost, getExploreFeed } from "@/lib/api";
+import { clearSessionToken, createPost, getExploreFeed, getFollowingFeed } from "@/lib/api";
 import { api } from "@/api/client";
 import { PostText } from "@/lib/postText";
 
@@ -35,177 +35,6 @@ const CHAR_LIMIT = 500;
 
 const CURRENT_USER = { display_name: "Dana Okoye", username: "danaokoye" };
 
-const INITIAL_POSTS = [
-  {
-    id: "p-0431",
-    record: "0431",
-    display_name: "Mira Castellanos",
-    username: "miracast",
-    created_label: "Today 14:12",
-    text: "The best review note I've had all year was three words: “why this shape?” Worth more than a page of line comments. #craft",
-    likes: 18,
-    liked: false,
-    replies: 4,
-    is_edited: false,
-    in_following: true,
-    is_mine: false,
-  },
-  {
-    id: "p-0430",
-    record: "0430",
-    display_name: "Theo Lindqvist",
-    username: "tlindqvist",
-    created_label: "Today 13:47",
-    text: "Shipped the invoice rewrite at 02:40 and then slept like a rock. Everything that broke, in order: https://ledger.works/notes/invoice-rewrite #shipit",
-    likes: 41,
-    liked: true,
-    replies: 9,
-    is_edited: true,
-    in_following: true,
-    is_mine: false,
-  },
-  {
-    id: "p-0429",
-    record: "0429",
-    display_name: "Rose Wambui",
-    username: "rwambui",
-    created_label: "Today 12:58",
-    text: "@miracast naming is most of architecture. The other half is deleting the thing you named last year.",
-    likes: 27,
-    liked: false,
-    replies: 6,
-    is_edited: false,
-    in_following: true,
-    is_mine: false,
-  },
-  {
-    id: "p-0428",
-    record: "0428",
-    display_name: "Nadia Haddad",
-    username: "nadiahaddad",
-    created_label: "Today 11:40",
-    text: "Three weeks of taking the train instead of driving. I've finished four books and my shoulders have stopped living next to my ears. #slowmornings",
-    likes: 63,
-    liked: false,
-    replies: 12,
-    is_edited: false,
-    in_following: false,
-    is_mine: false,
-  },
-  {
-    id: "p-0427",
-    record: "0427",
-    display_name: "Jonas Dahl",
-    username: "jonasd",
-    created_label: "Today 10:22",
-    text: "Counted it honestly: 61% of my meetings this week could have been two hundred words. Starting with this one.",
-    likes: 12,
-    liked: false,
-    replies: 2,
-    is_edited: false,
-    in_following: true,
-    is_mine: false,
-  },
-  {
-    id: "p-0426",
-    record: "0426",
-    display_name: "Helena Petrova",
-    username: "hlpetrova",
-    created_label: "Today 09:05",
-    text: "Starting a reading group on distributed systems papers, Thursdays 18:00 CET. Reply here and I'll send the list. #papers",
-    likes: 34,
-    liked: true,
-    replies: 15,
-    is_edited: true,
-    in_following: true,
-    is_mine: false,
-  },
-  {
-    id: "p-0425",
-    record: "0425",
-    display_name: "Dana Okoye",
-    username: "danaokoye",
-    created_label: "Today 08:31",
-    text: "Rule I'm keeping for December: if I can't explain the change in one post, the change is too big. #craft",
-    likes: 9,
-    liked: false,
-    replies: 1,
-    is_edited: false,
-    in_following: true,
-    is_mine: true,
-  },
-  {
-    id: "p-0424",
-    record: "0424",
-    display_name: "Samir Qureshi",
-    username: "samir_qt",
-    created_label: "Yesterday 22:31",
-    text: "The hardest part of writing is admitting the first paragraph was a warm-up. Cut it and the piece starts working. #writing",
-    likes: 55,
-    liked: false,
-    replies: 7,
-    is_edited: false,
-    in_following: true,
-    is_mine: false,
-  },
-  {
-    id: "p-0423",
-    record: "0423",
-    display_name: "Lena Brückner",
-    username: "lenabr",
-    created_label: "Yesterday 20:14",
-    text: "Moved my whole note system to plain text files. Nothing to migrate out of in five years: https://plainnotes.dev/why",
-    likes: 88,
-    liked: false,
-    replies: 21,
-    is_edited: false,
-    in_following: false,
-    is_mine: false,
-  },
-  {
-    id: "p-0422",
-    record: "0422",
-    display_name: "Clara Nunes",
-    username: "claranunes",
-    created_label: "Yesterday 16:45",
-    text: "Ran the numbers on our support queue: median first reply 41 minutes, down from just over 3 hours in August. Four people, no new tooling.",
-    likes: 72,
-    liked: false,
-    replies: 8,
-    is_edited: false,
-    in_following: false,
-    is_mine: false,
-  },
-  {
-    id: "p-0421",
-    record: "0421",
-    display_name: "Marcus Feld",
-    username: "marcusfeld",
-    created_label: "Mon 30 Nov 21:10",
-    text: "Deleted 4,200 lines today, added 180. Best commit of the quarter. @tlindqvist you were right about the adapter layer.",
-    likes: 46,
-    liked: false,
-    replies: 5,
-    is_edited: false,
-    in_following: true,
-    is_mine: false,
-  },
-  {
-    id: "p-0420",
-    record: "0420",
-    display_name: "Ibrahim Sow",
-    username: "ibrahimsow",
-    created_label: "Mon 30 Nov 18:02",
-    text: "Nobody told me the fastest way to learn a codebase is to fix its flakiest test. Two days, whole map in my head. #testing",
-    likes: 19,
-    liked: false,
-    replies: 3,
-    is_edited: false,
-    in_following: false,
-    is_mine: false,
-  },
-];
-
 const TRENDING = [
   { tag: "craft", posts: 128 },
   { tag: "shipit", posts: 96 },
@@ -214,19 +43,9 @@ const TRENDING = [
   { tag: "slowmornings", posts: 33 },
 ];
 
-const FOLLOWED_USERNAMES = [
-  "miracast",
-  "tlindqvist",
-  "rwambui",
-  "jonasd",
-  "hlpetrova",
-  "samir_qt",
-  "marcusfeld",
-];
-
-// Maps the GET /feed/explore response (AC-025, AC-026) onto the feed row shape this
-// screen already renders.
-const mapExplorePost = (p) => ({
+// Maps a PostOut (GET /feed/explore or GET /feed/following) onto the feed row shape
+// this screen renders. `in_following` marks which tab's table the row belongs to.
+const mapExplorePost = (p, inFollowing) => ({
   id: p.id,
   record: p.id,
   display_name: p.authorUsername,
@@ -237,8 +56,8 @@ const mapExplorePost = (p) => ({
   liked: false,
   replies: p.replyCount ?? 0,
   is_edited: Boolean(p.edited),
-  in_following: false,
-  is_mine: false,
+  in_following: inFollowing,
+  is_mine: p.authorUsername === CURRENT_USER.username,
 });
 
 const toRgba = (hex, alpha) => {
@@ -263,7 +82,7 @@ export default function Screen() {
   const hair = toRgba(ink, 0.14);
   const faint = toRgba(ink, 0.04);
 
-  const [posts, setPosts] = React.useState(INITIAL_POSTS);
+  const [posts, setPosts] = React.useState([]);
   const [explorePosts, setExplorePosts] = React.useState([]);
   const [tab, setTab] = React.useState("following");
   const [query, setQuery] = React.useState("");
@@ -273,6 +92,7 @@ export default function Screen() {
   const [published, setPublished] = React.useState(null);
   const [syncState, setSyncState] = React.useState("synced");
   const [syncedAt, setSyncedAt] = React.useState("14:26");
+  const [followingState, setFollowingState] = React.useState("loading");
   const [consent, setConsent] = React.useState(null);
   const [consentOpen, setConsentOpen] = React.useState(true);
   const [signOutOpen, setSignOutOpen] = React.useState(false);
@@ -358,7 +178,7 @@ export default function Screen() {
     setSyncState("syncing");
     getExploreFeed()
       .then((fetched) => {
-        setExplorePosts(fetched.map(mapExplorePost));
+        setExplorePosts(fetched.map((p) => mapExplorePost(p, false)));
         setSyncState("synced");
         setSyncedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
       })
@@ -367,12 +187,30 @@ export default function Screen() {
       });
   }, []);
 
+  // GET /feed/following (AC-027, AC-028): loads the posts from the people the
+  // signed-in user follows, newest first. An empty list is the empty state —
+  // whether that's because they follow no one, or because the people they follow
+  // haven't posted (AC-028).
+  const loadFollowingFeed = React.useCallback(() => {
+    setFollowingState("loading");
+    getFollowingFeed()
+      .then((fetched) => {
+        setPosts(fetched.map((p) => mapExplorePost(p, true)));
+        setFollowingState("loaded");
+      })
+      .catch(() => {
+        setFollowingState("error");
+      });
+  }, []);
+
   React.useEffect(() => {
     loadExploreFeed();
-  }, [loadExploreFeed]);
+    loadFollowingFeed();
+  }, [loadExploreFeed, loadFollowingFeed]);
 
   const startSync = () => {
     loadExploreFeed();
+    loadFollowingFeed();
   };
 
   // AC-007: ending the session is a client-side fact (the token is cleared and the
@@ -469,8 +307,9 @@ export default function Screen() {
     });
   };
 
-  const followingPosts = posts.filter((p) => p.in_following);
+  const followingPosts = posts;
   const basePosts = tab === "following" ? followingPosts : explorePosts;
+  const feedLoading = tab === "following" ? followingState === "loading" : syncState === "syncing";
   const q = query.trim().toLowerCase();
   const visible = q
     ? basePosts.filter(
@@ -812,7 +651,7 @@ export default function Screen() {
               {query ? ` · filtered by “${query}”` : ""}
             </p>
 
-            {syncState === "error" ? (
+            {tab === "explore" && syncState === "error" ? (
               <div
                 role="alert"
                 className="ob-up mt-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3"
@@ -824,6 +663,34 @@ export default function Screen() {
                     <strong className="font-bold">Sync failed.</strong> The feed service
                     didn&rsquo;t answer in time, so this is the copy from {syncedAt}. Your draft is
                     untouched.
+                  </span>
+                </p>
+                <Button
+                  type="button"
+                  onClick={startSync}
+                  className="h-9 px-4 text-[12px] font-bold uppercase tracking-[0.12em] hover:opacity-80"
+                  style={{
+                    backgroundColor: accent,
+                    color: bg,
+                    borderRadius: brand.radius,
+                  }}
+                >
+                  Retry sync
+                </Button>
+              </div>
+            ) : null}
+
+            {tab === "following" && followingState === "error" ? (
+              <div
+                role="alert"
+                className="ob-up mt-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                style={{ border: `2px solid ${accent}`, borderRadius: brand.radius }}
+              >
+                <p className="flex items-start gap-2 text-[13px]" style={{ color: accent }}>
+                  <Icons.AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    <strong className="font-bold">Couldn&rsquo;t load your following feed.</strong>{" "}
+                    The feed service didn&rsquo;t answer in time. Your draft is untouched.
                   </span>
                 </p>
                 <Button
@@ -883,7 +750,7 @@ export default function Screen() {
                   </TR>
                 </THead>
                 <TBody>
-                  {syncState === "syncing"
+                  {feedLoading
                     ? [0, 1, 2, 3].map((i) => (
                         <TR key={"sk-" + i} style={{ borderBottom: `1px solid ${hair}` }}>
                           <TD className="px-4 py-4" colSpan={5}>
@@ -1015,7 +882,7 @@ export default function Screen() {
                 </TBody>
               </Table>
 
-              {syncState !== "syncing" && visible.length === 0 ? (
+              {!feedLoading && visible.length === 0 ? (
                 <div className="px-4 py-10">
                   {query ? (
                     <Empty
@@ -1038,10 +905,10 @@ export default function Screen() {
                         </Button>
                       }
                     />
-                  ) : tab === "following" && FOLLOWED_USERNAMES.length === 0 ? (
+                  ) : tab === "following" ? (
                     <Empty
-                      title="You're not following anyone yet"
-                      description="Your following feed stays quiet until you follow some people. Open the explore feed, read a few thoughts, and follow the writers you want showing up here."
+                      title="Your following feed is empty"
+                      description="Follow some people or visit the explore feed to find posts worth reading."
                       action={
                         <Button
                           type="button"
@@ -1057,26 +924,7 @@ export default function Screen() {
                         </Button>
                       }
                     />
-                  ) : (
-                    <Empty
-                      title="Nobody you follow has posted yet"
-                      description="The seven people you follow have been quiet today. The explore feed is still moving if you want something to read."
-                      action={
-                        <Button
-                          type="button"
-                          onClick={() => setTab("explore")}
-                          className="h-10 px-4 text-[12px] font-bold uppercase tracking-[0.12em] hover:opacity-80"
-                          style={{
-                            backgroundColor: ink,
-                            color: bg,
-                            borderRadius: brand.radius,
-                          }}
-                        >
-                          Go to the explore feed
-                        </Button>
-                      }
-                    />
-                  )}
+                  ) : null}
                 </div>
               ) : null}
             </div>

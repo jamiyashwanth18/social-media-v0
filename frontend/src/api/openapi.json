@@ -290,6 +290,7 @@
           "Feed"
         ],
         "summary": "Following Feed",
+        "description": "Posts from the users `user` follows, newest first (AC-027). Following nobody\nyields no rows from the join and an empty `posts` list (AC-028).",
         "operationId": "following_feed_feed_following_get",
         "responses": {
           "200": {
@@ -297,11 +298,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "type": "object"
-                  },
-                  "type": "array",
-                  "title": "Response Following Feed Feed Following Get"
+                  "$ref": "#/components/schemas/FollowingFeedOut"
                 }
               }
             }
@@ -538,6 +535,106 @@
         }
       }
     },
+    "/posts/{post_id}/like": {
+      "post": {
+        "tags": [
+          "Posts"
+        ],
+        "summary": "Like Post",
+        "description": "Like a post (AC-034); liking a post already liked by this user is a no-op, never\ndouble-counted (AC-036).",
+        "operationId": "like_post_posts__post_id__like_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostLikeOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This post does not exist."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Posts"
+        ],
+        "summary": "Unlike Post",
+        "description": "Remove the signed-in user's like from a post (AC-035); unliking a post not\ncurrently liked by this user is a no-op.",
+        "operationId": "unlike_post_posts__post_id__like_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostLikeOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This post does not exist."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/hashtags/{tag}/posts": {
       "get": {
         "tags": [
@@ -567,6 +664,263 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/follows/{username}": {
+      "post": {
+        "tags": [
+          "Follows"
+        ],
+        "summary": "Follow User",
+        "operationId": "follow_user_follows__username__post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Username"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This profile does not exist."
+          },
+          "400": {
+            "description": "You cannot follow yourself."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Follows"
+        ],
+        "summary": "Unfollow User",
+        "description": "Removes the follow relationship if one exists (AC-032); unfollowing someone\nnot currently followed is not an error (TC-108), it simply leaves nothing to do.",
+        "operationId": "unfollow_user_follows__username__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Username"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This profile does not exist."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts/{post_id}/replies": {
+      "post": {
+        "tags": [
+          "Replies"
+        ],
+        "summary": "Create Reply",
+        "description": "Reply to a post with text within the ~500-character limit (AC-037).",
+        "operationId": "create_reply_posts__post_id__replies_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplyOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Reply text is over the character limit."
+          },
+          "404": {
+            "description": "This post does not exist."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Replies"
+        ],
+        "summary": "List Replies",
+        "description": "A post's replies, reverse-chronological, each with author and timestamp (AC-038).",
+        "operationId": "list_replies_posts__post_id__replies_get",
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepliesOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This post does not exist."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/replies/{reply_id}": {
+      "delete": {
+        "tags": [
+          "Replies"
+        ],
+        "summary": "Delete Reply",
+        "description": "Author-only delete of a reply; decreases the parent post's reply count (AC-039).",
+        "operationId": "delete_reply_replies__reply_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "reply_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Reply Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "This reply does not exist."
+          },
+          "403": {
+            "description": "You can only delete your own replies."
           },
           "422": {
             "description": "Validation Error",
@@ -646,6 +1000,42 @@
         ],
         "title": "ExploreFeedOut",
         "description": "GET /feed/explore body (AC-025, AC-026): public posts site-wide, newest first,\nexcluding removed posts and posts whose author's account was deleted."
+      },
+      "FollowOut": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "following": {
+            "type": "boolean",
+            "title": "Following"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "following"
+        ],
+        "title": "FollowOut",
+        "description": "POST and DELETE /follows/{username} body (US-013, AC-031, AC-032): confirms\nwhether the signed-in user now follows this account. `following` is true after a\nsuccessful follow and false after a successful unfollow (or when there was\nnothing to unfollow, TC-108), so the frontend always knows the resulting state\nwithout a second call."
+      },
+      "FollowingFeedOut": {
+        "properties": {
+          "posts": {
+            "items": {
+              "$ref": "#/components/schemas/PostOut"
+            },
+            "type": "array",
+            "title": "Posts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "posts"
+        ],
+        "title": "FollowingFeedOut",
+        "description": "GET /feed/following body (AC-027, AC-028): posts from the people the signed-in\nuser follows, newest first. An empty `posts` list is the empty state (AC-028); the\nfrontend supplies the encouragement to follow people or visit the explore feed."
       },
       "HTTPValidationError": {
         "properties": {
@@ -734,6 +1124,30 @@
         "title": "PostCreateIn",
         "description": "POST /posts body (AC-014, AC-015, AC-016)."
       },
+      "PostLikeOut": {
+        "properties": {
+          "postId": {
+            "type": "string",
+            "title": "Postid"
+          },
+          "likeCount": {
+            "type": "integer",
+            "title": "Likecount"
+          },
+          "likedByMe": {
+            "type": "boolean",
+            "title": "Likedbyme"
+          }
+        },
+        "type": "object",
+        "required": [
+          "postId",
+          "likeCount",
+          "likedByMe"
+        ],
+        "title": "PostLikeOut",
+        "description": "POST and DELETE /posts/{id}/like body (AC-034, AC-035, AC-036): the resulting\nlike count and whether the signed-in user likes this post. Liking an already-liked\npost, or unliking a post not liked, is idempotent: the response always reflects the\npost's current state, never a double count."
+      },
       "PostOut": {
         "properties": {
           "id": {
@@ -802,6 +1216,77 @@
         ],
         "title": "PostUpdate",
         "description": "PATCH /posts/{id} body (AC-018): the post's new text.\n\nNot constrained by Field(max_length=...): the ~500-character limit and the\nempty/whitespace-only rule are both domain validation (AC-015, AC-016/AC-018)\nreported as a 400 PostContentError, not a 422 FastAPI body-validation error."
+      },
+      "RepliesOut": {
+        "properties": {
+          "replies": {
+            "items": {
+              "$ref": "#/components/schemas/ReplyOut"
+            },
+            "type": "array",
+            "title": "Replies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "replies"
+        ],
+        "title": "RepliesOut",
+        "description": "GET /posts/{id}/replies body (AC-038): a post's replies, reverse-chronological."
+      },
+      "ReplyCreateIn": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "ReplyCreateIn",
+        "description": "POST /posts/{id}/replies body (AC-037): the reply's text.\n\nNot constrained by Field(max_length=...): the ~500-character limit and the\nempty/whitespace-only rule are both domain validation (AC-037), reported as a 400,\nnot a 422 FastAPI body-validation error."
+      },
+      "ReplyOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "postId": {
+            "type": "string",
+            "title": "Postid"
+          },
+          "authorId": {
+            "type": "string",
+            "title": "Authorid"
+          },
+          "authorUsername": {
+            "type": "string",
+            "title": "Authorusername"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "postId",
+          "authorId",
+          "authorUsername",
+          "content",
+          "createdAt"
+        ],
+        "title": "ReplyOut",
+        "description": "One reply to a post (AC-037, AC-038): its text, author and timestamp."
       },
       "SignupRequest": {
         "properties": {
