@@ -148,3 +148,34 @@ class FollowingFeedOut(ApiModel):
     frontend supplies the encouragement to follow people or visit the explore feed."""
 
     posts: list[PostOut]
+
+
+REPLY_CONTENT_MAX_LENGTH = 500
+
+
+class ReplyCreateIn(ApiModel):
+    """POST /posts/{id}/replies body (AC-037): the reply's text.
+
+    Not constrained by Field(max_length=...): the ~500-character limit and the
+    empty/whitespace-only rule are both domain validation (AC-037), reported as a 400,
+    not a 422 FastAPI body-validation error.
+    """
+
+    text: str
+
+
+class ReplyOut(ApiModel):
+    """One reply to a post (AC-037, AC-038): its text, author and timestamp."""
+
+    id: str
+    post_id: str
+    author_id: str
+    author_username: str
+    content: str
+    created_at: datetime
+
+
+class RepliesOut(ApiModel):
+    """GET /posts/{id}/replies body (AC-038): a post's replies, reverse-chronological."""
+
+    replies: list[ReplyOut]

@@ -97,6 +97,26 @@ class Like(Base):
     post_id: Mapped[str] = mapped_column(String(36), ForeignKey("posts.id"), nullable=False)
 
 
+class Reply(Base):
+    """A reply to a post (US-015): its text, author and timestamp. Listed
+    reverse-chronologically under the post (AC-038); deleting one decreases the
+    parent post's `reply_count` by one (AC-039).
+    """
+
+    __tablename__ = "replies"
+    __table_args__ = (Index("ix_replies_post_id_created_at", "post_id", "created_at"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    post_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("posts.id"), nullable=False, index=True
+    )
+    author_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False)
+    content: Mapped[str] = mapped_column(String(500), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC), index=True
+    )
+
+
 class UserSession(Base):
     """A signed-in session (US-003): one row per token issued by /auth/login or
     /auth/signup. `expires_at` slides forward on every authenticated request (AC-008:

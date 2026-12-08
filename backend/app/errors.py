@@ -92,3 +92,27 @@ CANNOT_FOLLOW_SELF = ApiError(
     status.HTTP_400_BAD_REQUEST,
     "You cannot follow yourself.",
 )
+
+# POST /posts/{id}/replies (AC-037): the reply text is empty or only whitespace.
+REPLY_CONTENT_EMPTY = ApiError(
+    status.HTTP_400_BAD_REQUEST,
+    "Reply text cannot be empty.",
+)
+
+# POST /posts/{id}/replies (AC-037): the reply text exceeds the ~500-character limit.
+REPLY_CONTENT_TOO_LONG = ApiError(
+    status.HTTP_400_BAD_REQUEST,
+    "Reply text is over the character limit.",
+)
+
+# DELETE /replies/{id}: no reply has this id.
+REPLY_NOT_FOUND = ApiError(
+    status.HTTP_404_NOT_FOUND,
+    "This reply does not exist.",
+)
+
+# DELETE /replies/{id} (AC-039): the caller is not this reply's author.
+REPLY_NOT_OWNED = ApiError(
+    status.HTTP_403_FORBIDDEN,
+    "You can only delete your own replies.",
+)

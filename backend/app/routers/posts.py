@@ -17,7 +17,7 @@ from app.auth import current_user
 from app.content_rendering import render_content
 from app.database import get_db
 from app.errors import POST_CONTENT_EMPTY, POST_CONTENT_TOO_LONG, POST_NOT_FOUND, POST_NOT_OWNED
-from app.models import Like, Post, PostHashtag, User
+from app.models import Like, Post, PostHashtag, Reply, User
 from app.schemas import POST_CONTENT_MAX_LENGTH, PostCreateIn, PostLikeOut, PostOut, PostUpdate
 
 router = APIRouter(prefix="/posts", tags=["Posts"])
@@ -186,6 +186,7 @@ def delete_post(
     if post.author_id != user.id:
         raise HTTPException(POST_NOT_OWNED.status_code, POST_NOT_OWNED.message)
     session.query(PostHashtag).filter(PostHashtag.post_id == post.id).delete()
+    session.query(Reply).filter(Reply.post_id == post.id).delete()
     session.delete(post)
     session.commit()
 

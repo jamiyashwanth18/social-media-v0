@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { api } from "@/api/client";
 import { likePost, unlikePost } from "@/lib/api";
+import { createReply, getReplies } from "@/lib/api";
 import Screen from "./PostDetail";
 
 vi.mock("@/lib/api", async () => {
@@ -15,10 +16,32 @@ vi.mock("@/lib/api", async () => {
     deletePost: actual.deletePost,
     likePost: vi.fn(),
     unlikePost: vi.fn(),
+    getReplies: vi.fn(),
+    createReply: vi.fn(),
+    deleteReply: vi.fn(),
   };
 });
 
+const olderReply = {
+  id: "r-1",
+  postId: "4821",
+  authorId: "u-2",
+  authorUsername: "ines.farrow",
+  content: "An older reply.",
+  createdAt: "2026-12-02T09:00:00Z",
+};
+
+const newerReply = {
+  id: "r-2",
+  postId: "4821",
+  authorId: "u-1",
+  authorUsername: "maren.holt",
+  content: "A brand new reply.",
+  createdAt: "2026-12-02T10:00:00Z",
+};
+
 function mockMe(id: string) {
+  vi.mocked(getReplies).mockResolvedValue([]);
   vi.spyOn(api, "GET").mockResolvedValue({
     data: { id, email: "me@example.com", role: "user" },
     error: undefined,
@@ -167,5 +190,43 @@ describe("PostDetail screen", () => {
     await waitFor(() => {
       expect(likeButton).not.toBeDisabled();
     });
+  });
+
+  it("[AC-038] shows the post's replies in reverse-chronological order with author and timestamp", async () => {
+    vi.mocked(getReplies).mockResolvedValue([newerReply, olderReply]);
+    vi.spyOn(api, "GET").mockResolvedValue({
+      data: { id: "someone-else", email: "me@example.com", role: "user" },
+      error: undefined,
+      response: { status: 200 } as Response,
+    } as never);
+
+    renderScreen();
+
+    const items = await screen.findAllByTestId("reply-item");
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent("maren.holt");
+    expect(items[0]).toHaveTextContent("A brand new reply.");
+    expect(items[1]).toHaveTextContent("ines.farrow");
+    expect(items[1]).toHaveTextContent("An older reply.");
+  });
+
+  it("[AC-037] publishing a reply shows it under the post and increases the reply count", async () => {
+    mockMe("u-1");
+    vi.mocked(createReply).mockResolvedValue(newerReply);
+
+    const user = userEvent.setup();
+    renderScreen();
+
+    await waitFor(() => {
+      expect(screen.getByTestId("reply-list-empty")).toBeInTheDocument();
+    });
+
+    await user.type(screen.getByTestId("reply-composer-textarea"), "A brand new reply.");
+    await user.click(screen.getByTestId("reply-composer-submit"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("reply-item")).toHaveTextContent("A brand new reply.");
+    });
+    expect(createReply).toHaveBeenCalledWith("4821", "A brand new reply.");
   });
 });

@@ -9,6 +9,7 @@ import type { components } from "@/api/schema";
 
 type PostOut = components["schemas"]["PostOut"];
 type PostLikeOut = components["schemas"]["PostLikeOut"];
+type ReplyOut = components["schemas"]["ReplyOut"];
 
 // POST /posts (AC-014, AC-015, AC-016): create a text post. Propagates the server's
 // error message (empty/whitespace or over the character limit) to the caller.
@@ -159,6 +160,54 @@ export async function unfollowUser(username: string): Promise<void> {
       typeof error === "object" && error !== null && "detail" in error
         ? String((error as { detail?: unknown }).detail)
         : "Could not unfollow this user.";
+    throw new Error(message);
+  }
+}
+
+// GET /posts/{id}/replies (AC-038): a post's replies, reverse-chronological, each
+// with its author and timestamp.
+export async function getReplies(postId: string): Promise<ReplyOut[]> {
+  const { data, error } = await api.GET("/posts/{post_id}/replies", {
+    params: { path: { post_id: postId } },
+  });
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not load replies.";
+    throw new Error(message);
+  }
+  return (data as { replies: ReplyOut[] }).replies;
+}
+
+// POST /posts/{id}/replies (AC-037): reply to a post with text within the
+// ~500-character limit. Increases the parent post's reply count.
+export async function createReply(postId: string, text: string): Promise<ReplyOut> {
+  const { data, error } = await api.POST("/posts/{post_id}/replies", {
+    params: { path: { post_id: postId } },
+    body: { text },
+  });
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not publish this reply.";
+    throw new Error(message);
+  }
+  return data as ReplyOut;
+}
+
+// DELETE /replies/{id} (AC-039): author-only delete of a reply. Decreases the
+// parent post's reply count.
+export async function deleteReply(replyId: string): Promise<void> {
+  const { error } = await api.DELETE("/replies/{reply_id}", {
+    params: { path: { reply_id: replyId } },
+  });
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not delete this reply.";
     throw new Error(message);
   }
 }
