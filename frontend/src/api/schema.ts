@@ -213,6 +213,32 @@ export interface paths {
         patch: operations["update_post_posts__post_id__patch"];
         trace?: never;
     };
+    "/posts/{post_id}/like": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Like Post
+         * @description Like a post (AC-034); liking a post already liked by this user is a no-op, never
+         *     double-counted (AC-036).
+         */
+        post: operations["like_post_posts__post_id__like_post"];
+        /**
+         * Unlike Post
+         * @description Remove the signed-in user's like from a post (AC-035); unliking a post not
+         *     currently liked by this user is a no-op.
+         */
+        delete: operations["unlike_post_posts__post_id__like_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/hashtags/{tag}/posts": {
         parameters: {
             query?: never;
@@ -364,6 +390,21 @@ export interface components {
         PostCreateIn: {
             /** Content */
             content: string;
+        };
+        /**
+         * PostLikeOut
+         * @description POST and DELETE /posts/{id}/like body (AC-034, AC-035, AC-036): the resulting
+         *     like count and whether the signed-in user likes this post. Liking an already-liked
+         *     post, or unliking a post not liked, is idempotent: the response always reflects the
+         *     post's current state, never a double count.
+         */
+        PostLikeOut: {
+            /** Postid */
+            postId: string;
+            /** Likecount */
+            likeCount: number;
+            /** Likedbyme */
+            likedByMe: boolean;
         };
         /**
          * PostOut
@@ -891,6 +932,82 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description This post does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    like_post_posts__post_id__like_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostLikeOut"];
+                };
+            };
+            /** @description This post does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlike_post_posts__post_id__like_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostLikeOut"];
+                };
             };
             /** @description This post does not exist. */
             404: {

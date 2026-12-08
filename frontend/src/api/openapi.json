@@ -535,6 +535,106 @@
         }
       }
     },
+    "/posts/{post_id}/like": {
+      "post": {
+        "tags": [
+          "Posts"
+        ],
+        "summary": "Like Post",
+        "description": "Like a post (AC-034); liking a post already liked by this user is a no-op, never\ndouble-counted (AC-036).",
+        "operationId": "like_post_posts__post_id__like_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostLikeOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This post does not exist."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Posts"
+        ],
+        "summary": "Unlike Post",
+        "description": "Remove the signed-in user's like from a post (AC-035); unliking a post not\ncurrently liked by this user is a no-op.",
+        "operationId": "unlike_post_posts__post_id__like_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostLikeOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This post does not exist."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/hashtags/{tag}/posts": {
       "get": {
         "tags": [
@@ -868,6 +968,30 @@
         ],
         "title": "PostCreateIn",
         "description": "POST /posts body (AC-014, AC-015, AC-016)."
+      },
+      "PostLikeOut": {
+        "properties": {
+          "postId": {
+            "type": "string",
+            "title": "Postid"
+          },
+          "likeCount": {
+            "type": "integer",
+            "title": "Likecount"
+          },
+          "likedByMe": {
+            "type": "boolean",
+            "title": "Likedbyme"
+          }
+        },
+        "type": "object",
+        "required": [
+          "postId",
+          "likeCount",
+          "likedByMe"
+        ],
+        "title": "PostLikeOut",
+        "description": "POST and DELETE /posts/{id}/like body (AC-034, AC-035, AC-036): the resulting\nlike count and whether the signed-in user likes this post. Liking an already-liked\npost, or unliking a post not liked, is idempotent: the response always reflects the\npost's current state, never a double count."
       },
       "PostOut": {
         "properties": {

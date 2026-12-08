@@ -82,6 +82,21 @@ class Follow(Base):
     followed_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False)
 
 
+class Like(Base):
+    """One user's like of one post (US-014): `user_id` likes `post_id`. Liking the same
+    post twice must never create a second row (AC-036), so routers/posts.py checks for
+    an existing row before inserting one; a unique index enforces it at the database
+    too.
+    """
+
+    __tablename__ = "likes"
+    __table_args__ = (Index("ix_likes_user_id_post_id", "user_id", "post_id", unique=True),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False)
+    post_id: Mapped[str] = mapped_column(String(36), ForeignKey("posts.id"), nullable=False)
+
+
 class UserSession(Base):
     """A signed-in session (US-003): one row per token issued by /auth/login or
     /auth/signup. `expires_at` slides forward on every authenticated request (AC-008:

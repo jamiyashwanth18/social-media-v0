@@ -4,7 +4,19 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { api } from "@/api/client";
+import { likePost, unlikePost } from "@/lib/api";
 import Screen from "./PostDetail";
+
+vi.mock("@/lib/api", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/api")>("@/lib/api");
+  return {
+    ...actual,
+    editPost: actual.editPost,
+    deletePost: actual.deletePost,
+    likePost: vi.fn(),
+    unlikePost: vi.fn(),
+  };
+});
 
 function mockMe(id: string) {
   vi.spyOn(api, "GET").mockResolvedValue({
@@ -82,5 +94,78 @@ describe("PostDetail screen", () => {
       expect(screen.getByTestId("post-text")).toHaveTextContent("Updated thought text.");
     });
     expect(screen.getByTestId("post-edited-marker")).toBeInTheDocument();
+  });
+
+  it("[AC-034] liking the post increases its like count and marks it as liked", async () => {
+    mockMe("someone-else");
+    vi.mocked(likePost).mockResolvedValue({ postId: "4821", likeCount: 143, likedByMe: true });
+
+    const user = userEvent.setup();
+    renderScreen();
+
+    const likeButton = await screen.findByTestId("post-like-button");
+    expect(likeButton).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(likeButton);
+
+    await waitFor(() => {
+      expect(likeButton).toHaveAttribute("aria-pressed", "true");
+    });
+    expect(likeButton).toHaveTextContent("143");
+    expect(likePost).toHaveBeenCalledWith("4821");
+    expect(unlikePost).not.toHaveBeenCalled();
+  });
+
+  it("[AC-035] unliking a liked post removes the like and decreases its like count", async () => {
+    mockMe("someone-else");
+    vi.mocked(likePost).mockResolvedValue({ postId: "4821", likeCount: 143, likedByMe: true });
+    vi.mocked(unlikePost).mockResolvedValue({ postId: "4821", likeCount: 142, likedByMe: false });
+
+    const user = userEvent.setup();
+    renderScreen();
+
+    const likeButton = await screen.findByTestId("post-like-button");
+    await user.click(likeButton);
+    await waitFor(() => {
+      expect(likeButton).toHaveAttribute("aria-pressed", "true");
+    });
+
+    await user.click(likeButton);
+
+    await waitFor(() => {
+      expect(likeButton).toHaveAttribute("aria-pressed", "false");
+    });
+    expect(likeButton).toHaveTextContent("142");
+    expect(unlikePost).toHaveBeenCalledWith("4821");
+  });
+
+  it("[AC-036] disables the like button while a like request is pending to avoid a double count", async () => {
+    mockMe("someone-else");
+    let resolveLike: (value: {
+      postId: string;
+      likeCount: number;
+      likedByMe: boolean;
+    }) => void = () => {};
+    vi.mocked(likePost).mockReturnValue(
+      new Promise((resolve) => {
+        resolveLike = resolve;
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderScreen();
+
+    const likeButton = await screen.findByTestId("post-like-button");
+    await user.click(likeButton);
+    expect(likeButton).toBeDisabled();
+
+    await user.click(likeButton);
+    await user.click(likeButton);
+    expect(likePost).toHaveBeenCalledTimes(1);
+
+    resolveLike({ postId: "4821", likeCount: 143, likedByMe: true });
+    await waitFor(() => {
+      expect(likeButton).not.toBeDisabled();
+    });
   });
 });

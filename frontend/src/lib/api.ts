@@ -8,6 +8,7 @@ import { api } from "@/api/client";
 import type { components } from "@/api/schema";
 
 type PostOut = components["schemas"]["PostOut"];
+type PostLikeOut = components["schemas"]["PostLikeOut"];
 
 // POST /posts (AC-014, AC-015, AC-016): create a text post. Propagates the server's
 // error message (empty/whitespace or over the character limit) to the caller.
@@ -55,6 +56,38 @@ export async function deletePost(id: string): Promise<void> {
         : "Could not delete this post.";
     throw new Error(message);
   }
+}
+
+// POST /posts/{id}/like (AC-034, AC-036): the signed-in user likes a post. Idempotent:
+// liking an already-liked post never double-counts, so the response always reflects
+// the post's current like count and whether the signed-in user likes it.
+export async function likePost(id: string): Promise<PostLikeOut> {
+  const { data, error } = await api.POST("/posts/{post_id}/like", {
+    params: { path: { post_id: id } },
+  });
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not like this post.";
+    throw new Error(message);
+  }
+  return data as PostLikeOut;
+}
+
+// DELETE /posts/{id}/like (AC-035): the signed-in user removes their own like.
+export async function unlikePost(id: string): Promise<PostLikeOut> {
+  const { data, error } = await api.DELETE("/posts/{post_id}/like", {
+    params: { path: { post_id: id } },
+  });
+  if (error) {
+    const message =
+      typeof error === "object" && error !== null && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "Could not remove your like.";
+    throw new Error(message);
+  }
+  return data as PostLikeOut;
 }
 
 // GET /feed/explore (AC-025, AC-026): recent public posts site-wide, newest first,

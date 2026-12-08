@@ -7,7 +7,7 @@ import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 import { api } from "@/api/client";
-import { deletePost, editPost } from "@/lib/api";
+import { deletePost, editPost, likePost, unlikePost } from "@/lib/api";
 import { PostText } from "@/lib/postText";
 
 const { Button, Textarea, Label, Badge, Table, THead, TBody, TR, TH, TD, Avatar, Empty } = UI;
@@ -151,6 +151,8 @@ export default function Screen() {
   const [deleting, setDeleting] = React.useState(false);
   const [deleteError, setDeleteError] = React.useState(null);
 
+  const [likePending, setLikePending] = React.useState(false);
+
   const [status, setStatus] = React.useState("");
   const [syncAt, setSyncAt] = React.useState(SYNC_CLOCK[0]);
   const [syncing, setSyncing] = React.useState(false);
@@ -231,8 +233,20 @@ export default function Screen() {
   };
 
   const toggleLike = () => {
-    setPost((p) => ({ ...p, liked: !p.liked, likes: p.liked ? p.likes - 1 : p.likes + 1 }));
-    setStatus(post.liked ? "Like removed." : "Post liked.");
+    if (likePending) return;
+    setLikePending(true);
+    const wasLiked = post.liked;
+    const action = wasLiked ? unlikePost(post.id) : likePost(post.id);
+    action
+      .then((result) => {
+        setPost((p) => ({ ...p, liked: result.likedByMe, likes: result.likeCount }));
+        setStatus(result.likedByMe ? "Post liked." : "Like removed.");
+        setLikePending(false);
+      })
+      .catch(() => {
+        setStatus("Could not update your like. Try again.");
+        setLikePending(false);
+      });
   };
 
   const startEdit = () => {
@@ -675,7 +689,9 @@ export default function Screen() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  data-testid="post-like-button"
                   onClick={toggleLike}
+                  disabled={likePending}
                   aria-pressed={post.liked}
                   className={btnBase + (post.liked ? " ob-danger" : " ob-outline")}
                   style={{

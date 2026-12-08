@@ -107,6 +107,17 @@ class PostOut(ApiModel):
     edited: bool = False
 
 
+class PostLikeOut(ApiModel):
+    """POST and DELETE /posts/{id}/like body (AC-034, AC-035, AC-036): the resulting
+    like count and whether the signed-in user likes this post. Liking an already-liked
+    post, or unliking a post not liked, is idempotent: the response always reflects the
+    post's current state, never a double count."""
+
+    post_id: str
+    like_count: int
+    liked_by_me: bool
+
+
 class HashtagPostsOut(ApiModel):
     """GET /hashtags/{tag}/posts body (AC-024): public posts with this hashtag, newest first."""
 
